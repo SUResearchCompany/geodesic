@@ -323,20 +323,246 @@ style EngPillGpuDark < EngPillGpuLight
   end
 end
 
-style LiveReplyCardLight
+style SideTreeScroll
   layout: col
   align: stretch
-  pad: 12 16
+  grow: 1
+  overflow: scroll
+  pad_r: 6
+  gap: 2
+end
+
+style FolderRowBtnLight
+  layout: row
+  align: center
+  justify: start
+  pad: 4 6
+  gap: 5
+  bg: transparent
+  color: #475569
+  radius: 6
+  font_size: 11.5
+  weight: semibold
+  hover do
+    bg: #0F172A0A
+    color: #0F172A
+  end
+end
+
+style FolderRowBtnDark < FolderRowBtnLight
+  color: #9CB0D0
+  hover do
+    bg: #FFFFFF0D
+    color: #F8FAFC
+  end
+end
+
+style TreeFileRowIdle
+  layout: row
+  align: center
+  justify: space_between
+  pad_t: 4
+  pad_r: 7
+  pad_b: 4
+  pad_l: 18
   gap: 6
-  bg: #FFFFFFC8
-  border_l: 3 #2563EB
-  radius: 10
+  bg: transparent
+  radius: 7
+end
+
+style TreeFileRowOnLight < TreeFileRowIdle
+  bg: #FFFFFF
+  border: 1 #2563EB24
   elevation: soft
 end
 
-style LiveReplyCardDark < LiveReplyCardLight
-  bg: #161F3AC8
-  border_l: 3 #4CC9F0
+style TreeFileRowOnDark < TreeFileRowIdle
+  bg: #1E1844
+  border: 1 #4CC9F030
+  elevation: soft
+end
+
+style LangBadgeLight
+  pad: 1 5
+  bg: #0F172A0B
+  color: #475569
+  radius: 4
+  font_size: 9.5
+  weight: semibold
+  mono: true
+end
+
+style LangBadgeDark < LangBadgeLight
+  bg: #FFFFFF10
+  color: #9EB2D4
+end
+
+style LangBadgeAccentLight < LangBadgeLight
+  bg: #2563EB16
+  color: #1D4ED8
+end
+
+style LangBadgeAccentDark < LangBadgeLight
+  bg: #4CC9F01E
+  color: #4CC9F0
+end
+
+style LangBadgeCuLight < LangBadgeLight
+  bg: #10B98118
+  color: #047857
+end
+
+style LangBadgeCuDark < LangBadgeLight
+  bg: #10B98122
+  color: #34D399
+end
+
+# ---- v0.6 Cursor/Linear Inline Tool Execution Strip (`flex_wrap: true`) ----
+
+style ToolStripWrap
+  display: flex
+  layout: row
+  align: center
+  justify: start
+  flex_wrap: true
+  gap: 7
+end
+
+style ToolPillLight
+  layout: row
+  align: center
+  justify: center
+  pad: 5 10
+  gap: 6
+  bg: #FFFFFFC4
+  border: 1 #0F172A14
+  radius: 8
+  elevation: soft
+end
+
+style ToolPillOnLight < ToolPillLight
+  bg: #EEF4FF
+  border: 1 #2563EB42
+end
+
+style ToolPillDark < ToolPillLight
+  bg: #171234CC
+  border: 1 #B4D7FF20
+end
+
+style ToolPillOnDark < ToolPillDark
+  bg: #241C52E0
+  border: 1 #4CC9F04E
+end
+
+style ToolDetailLight
+  layout: row
+  align: center
+  justify: space_between
+  pad: 7 12
+  gap: 8
+  bg: #EDF3FCA8
+  border: 1 #0F172A10
+  radius: 8
+end
+
+style ToolDetailDark < ToolDetailLight
+  bg: #130F2CB8
+  border: 1 #B4D7FF1A
+end
+
+# ---- v0.6 Interactive Diff Apply / Discard Action Buttons ----
+
+style PatchApplyBtn
+  layout: row
+  align: center
+  justify: center
+  pad: 5 11
+  gap: 5
+  bg: #059669
+  bg2: #10B981
+  gradient_angle: 135
+  color: #FFFFFF
+  radius: 7
+  font_size: 11
+  weight: semibold
+  elevation: soft
+  hover do
+    bg: #10B981
+    bg2: #34D399
+    elevation: lifted
+  end
+  active do
+    bg: #047857
+    elevation: inset
+  end
+end
+
+style PatchDiscardLight
+  layout: row
+  align: center
+  justify: center
+  pad: 5 10
+  bg: #FFFFFF
+  border: 1 #0F172A18
+  color: #475569
+  radius: 7
+  font_size: 11
+  weight: medium
+  hover do
+    bg: #FFF1F2
+    border: 1 #F43F5E45
+    color: #BE123C
+  end
+end
+
+style PatchDiscardDark < PatchDiscardLight
+  bg: #FFFFFF0C
+  border: 1 #FFFFFF1E
+  color: #B4C3DD
+  hover do
+    bg: #F43F5E24
+    border: 1 #F43F5E55
+    color: #FDA4AF
+  end
+end
+
+# ---- v0.6 Floating Frosted Slash Command Hint Strip (above Composer) ----
+
+style SlashHintLight
+  position: absolute
+  left: 34
+  right: 34
+  bottom: 116
+  z_index: 60
+  layout: row
+  align: center
+  justify: space_between
+  pad: 7 14
+  gap: 10
+  bg: #FFFFFFDC
+  border: 1 #2563EB28
+  radius: 10
+  backdrop_blur: 12
+  shadow_x: 0
+  shadow_y: 8
+  shadow_blur: 20
+  shadow_color: #0F172A1C
+end
+
+style SlashHintDark < SlashHintLight
+  bg: #181238DC
+  border: 1 #4CC9F034
+  shadow_color: #02040D70
+end
+
+style FilePreviewRow
+  layout: row
+  align: center
+  justify: start
+  pad: 2 14
+  gap: 12
+  bg: transparent
 end
 
 style CrySessIdle
@@ -735,9 +961,8 @@ end
 style CryUserBubble
   layout: col
   align: stretch
-  width: 556
-  max_w: 580
-  pad: 13 17
+  max_w: 556
+  pad: 12 16
   gap: 4
   bg: #FFFFFF
   border: 1 #0F172A12

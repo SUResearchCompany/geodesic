@@ -1,15 +1,16 @@
-# Geodesic v0.5 — Flagship Native 3-Pane Agentic Workspace (`genesis-ui` v0.5.0)
+# Geodesic v0.6 — Flagship Native 3-Pane Agentic Workspace (`genesis-ui` v0.5.0)
 # By SU Research Company (Systemic Universe) — 100% Pure Genesis (Zero Electron!)
 #
-# Powered by `genesis-ui` v0.5.0 CSS Parity Engine:
-#   - Real clipped `overflow: scroll` viewports + Win32 `WM_MOUSEWHEEL` + rounded scrollbars
-#     across Chat Thread, Unified Diff Viewer, Terminal Console & Runtime Telemetry
-#   - Real automatic multi-line `wrap: true` word-wrapping & reflow for arbitrary LLM replies
-#   - Floating frosted-glass bottom Prompt Composer (`position: absolute`, `z_index: 50`, `backdrop_blur: 10`)
-#   - Floating frosted-glass 8-Theme Picker Popover (`position: absolute`, `z_index: 100`, `backdrop_blur: 14`)
-#   - Per-side CSS borders (`border_b`, `border_r`, `border_l`, `border_t`) for zero-wrapper pane hairlines
-#   - Live interactive chat inside `--ui`: instant `AST Fast` mode (< 5 ms CPU) OR 1-click `RTX 27B`
-#     live GPU toggle dispatching directly to `geodesic_cuda.exe` (`Ternary-Bonsai-2.5-27B-PTQ1_0`)!
+# v0.6 Capabilities:
+#   - Real Multi-File Workspace Tree in Left Sidebar (collapsible `src/`, `cuda/`, `docs/`, root
+#     folders, language badges, click-to-open real File Preview with line numbers & `overflow: scroll`)
+#   - Clean Cursor/Linear inline tool-call execution strips (`read_file`, `search_files`, `ast_index`,
+#     `propose_patch`) with interactive accordion detail — zero left-accent status callout boxes!
+#   - Interactive Unified Diff Inspector with emerald `+` / ruby `-` washes + sandboxed `Apply Patch`
+#     and `Discard` controls routed through `agent_sandbox.gen`
+#   - Working slash commands (`/scan`, `/diff`, `/theme <name>`, `/model`, `/clear`, `/help`),
+#     floating frosted slash hint bar, progressive word/token streamed unboxed chat replies,
+#     8 live Coolors Crystalline themes + frosted-glass Theme Popover (`z_index: 100`, `backdrop_blur: 14`)
 
 import "agent_sandbox.gen"
 import "themes.gen"
@@ -17,31 +18,91 @@ import "themes.gen"
 # ---- Interactive Application State ----
 
 ref UiState
-  mode: i32               # 0=Agent, 1=Plan, 2=Chat
-  theme_idx: i32          # 0=Diamond .. 7=Emerald
-  inspector_tab: i32      # 0=Diff, 1=Terminal, 2=Runtime
-  show_inspector: bool    # true=3-pane, false=2-pane focused workspace
+  mode: i32                 # 0=Agent, 1=Plan, 2=Chat
+  theme_idx: i32            # 0=Diamond .. 7=Emerald
+  sidebar_tab: i32          # 0=Files (Workspace Tree), 1=Sessions
+  inspector_tab: i32        # 0=Diff, 1=File, 2=Terminal, 3=Runtime
+  show_inspector: bool
   show_theme_popover: bool
-  live_gpu_mode: bool     # false=Fast Local AST (<5ms CPU), true=Live RTX 27B (geodesic_cuda.exe)
-  session_idx: i32        # 0..3 existing sessions, 4=new fresh session
-  model_idx: i32          # 0=Ternary-Bonsai-2.5-27B, 1=Qwen2.5-Coder-7B, 2=Llama-3.2-3B
+  live_gpu_mode: bool       # false=AST Fast (<5ms CPU), true=RTX 27B (geodesic_cuda.exe)
+  session_idx: i32          # 0..3 existing sessions, 4=new fresh session
+  model_idx: i32            # 0=Ternary-Bonsai-2.5-27B, 1=Qwen2.5-Coder-7B, 2=Llama-3.2-3B
   copied_flash: bool
+  # Workspace tree state
+  open_src: bool
+  open_cuda: bool
+  open_docs: bool
+  open_root: bool
+  ws_files: list[WorkspaceFile]
+  selected_file_path: str
+  selected_file_lang: str
+  selected_file_bytes: i32
+  selected_file_total_lines: i32
+  preview_lines: list[str]
+  # Inline tool accordion & sandboxed patch proposal
+  expanded_tool: i32        # -1=none, 0=read_file, 1=search_files, 2=ast_index, 3=propose_patch
+  patch: PatchProposal
+  # Composer, live chat turns & progressive streaming
   composer_draft: str
   user_msgs: list[str]
   agent_msgs: list[str]
   agent_metas: list[str]
+  stream_active: bool
+  stream_chars: i32
   turn_count: i32
   prev_boxes: i32
   prev_us: f64
 end
 
+fn open_workspace_file(st: UiState, rel_path: str)
+  let files = st.ws_files
+  var lang = detect_lang_badge(rel_path)
+  var bytes: i32 = file_size(rel_path) as i32
+  var total_ln: i32 = 0
+  for i in 0..files.len do
+    let wf = files[i]
+    if wf.rel_path == rel_path then
+      lang = wf.lang
+      bytes = wf.bytes
+      total_ln = wf.lines
+      break
+    end
+  end
+  let lines = read_file_preview_lines(rel_path, 90)
+  if total_ln <= 0 then total_ln = lines.len end
+  st.selected_file_path = rel_path
+  st.selected_file_lang = lang
+  st.selected_file_bytes = bytes
+  st.selected_file_total_lines = total_ln
+  st.preview_lines = lines
+  ui_set_scroll("file_view", 0.0)
+end
+
 fn ui_state_default(theme_idx: i32) -> UiState
+  let files = discover_workspace_files()
+  var init_path = "src/engine.gen"
+  if files.len > 0 then
+    var found_eng = false
+    for i in 0..files.len do
+      let wf = files[i]
+      if wf.rel_path == "src/engine.gen" then
+        found_eng = true
+        break
+      end
+    end
+    if not found_eng then
+      let wf0 = files[0]
+      init_path = wf0.rel_path
+    end
+  end
   var u: list[str] = List.new()
   var a: list[str] = List.new()
   var m: list[str] = List.new()
-  return UiState(
+  var empty_lines: list[str] = List.new()
+  let st = UiState(
     0,
     theme_idx % 8,
+    0,
     0,
     true,
     false,
@@ -49,14 +110,30 @@ fn ui_state_default(theme_idx: i32) -> UiState
     0,
     0,
     false,
+    true,
+    true,
+    true,
+    false,
+    files,
+    init_path,
+    "GEN",
+    0,
+    0,
+    empty_lines,
+    0,
+    default_patch_proposal(),
     "",
     u,
     a,
     m,
+    false,
+    0,
     1,
-    290,
-    18.0
+    310,
+    24.0
   )
+  open_workspace_file(st, init_path)
+  return st
 end
 
 fn str_append_ascii(s: str, ch: i32) -> str
@@ -71,6 +148,16 @@ fn str_pop_last(s: str) -> str
     return ""
   end
   return str_slice(s, 0, n - 1)
+end
+
+fn str_starts_with(s: str, prefix: str) -> bool
+  let sb = str_to_bytes(s)
+  let pb = str_to_bytes(prefix)
+  if pb.len > sb.len then return false end
+  for i in 0..pb.len do
+    if sb[i] != pb[i] then return false end
+  end
+  return true
 end
 
 fn sanitize_shell_arg(s: str) -> str
@@ -108,7 +195,7 @@ fn trim_ws_str(s: str) -> str
     end
   end
   if hi <= lo then return "" end
-  return str_slice(s, lo, hi - lo)
+  return str_slice(s, lo, hi)
 end
 
 fn find_substr(hay: str, needle: str, start_idx: i32) -> i32
@@ -141,9 +228,9 @@ fn extract_cuda_reply(raw: str) -> str
   let m3 = find_substr(raw, "[3. Measured RTX", body_start)
   var body = ""
   if m3 > body_start then
-    body = str_slice(raw, body_start, m3 - body_start)
+    body = str_slice(raw, body_start, m3)
   else
-    body = str_slice(raw, body_start, str_len(raw) - body_start)
+    body = str_slice(raw, body_start, str_len(raw))
   end
   return trim_ws_str(body)
 end
@@ -154,26 +241,183 @@ fn extract_cuda_speed_meta(raw: str) -> str
     let nl = find_substr(raw, "\n", d_idx)
     var line = ""
     if nl > d_idx then
-      line = trim_ws_str(str_slice(raw, d_idx, nl - d_idx))
+      line = trim_ws_str(str_slice(raw, d_idx, nl))
     else
-      line = trim_ws_str(str_slice(raw, d_idx, str_len(raw) - d_idx))
+      line = trim_ws_str(str_slice(raw, d_idx, str_len(raw)))
     end
     return str_concat("Ternary-Bonsai-2.5-27B · RTX CUDA · ", line)
   end
-  return "Ternary-Bonsai-2.5-27B · RTX 5070 Ti CUDA (sm_120)"
+  return "Ternary-Bonsai-2.5-27B · RTX CUDA (sm_120)"
 end
 
-fn submit_chat_turn(st: UiState, tel: GeodesicTelemetry) -> GeodesicTelemetry
+fn pad_lineno(n: i32) -> str
+  let s = i64_to_str(n as i64)
+  if n < 10 then return str_concat("  ", s)
+  elsif n < 100 then return str_concat(" ", s)
+  end
+  return s
+end
+
+fn advance_stream(st: UiState)
+  if not st.stream_active then return end
+  let a_list = st.agent_msgs
+  if a_list.len <= 0 then
+    st.stream_active = false
+    return
+  end
+  let full = a_list[a_list.len - 1]
+  let total = str_len(full)
+  if st.stream_chars >= total then
+    st.stream_chars = total
+    st.stream_active = false
+    return
+  end
+  var next_c = st.stream_chars + 16
+  if next_c >= total then
+    st.stream_chars = total
+    st.stream_active = false
+    return
+  end
+  # Snap forward to next space for clean word-boundary streaming
+  let fb = str_to_bytes(full)
+  var limit = next_c + 10
+  if limit > total then limit = total end
+  while next_c < limit do
+    if fb[next_c] == (32 as u8) then
+      next_c = next_c + 1
+      break
+    end
+    next_c = next_c + 1
+  end
+  st.stream_chars = next_c
+end
+
+fn finish_stream(st: UiState)
+  let a_list = st.agent_msgs
+  if a_list.len > 0 then
+    st.stream_chars = str_len(a_list[a_list.len - 1])
+  end
+  st.stream_active = false
+end
+
+fn push_agent_turn(st: UiState, prompt: str, reply: str, meta: str, stream_now: bool)
+  st.user_msgs.push(prompt)
+  st.agent_msgs.push(reply)
+  st.agent_metas.push(meta)
+  st.turn_count = st.turn_count + 1
+  if stream_now then
+    st.stream_active = true
+    st.stream_chars = 14
+  else
+    st.stream_active = false
+    st.stream_chars = str_len(reply)
+  end
+  ui_set_scroll("chat_thread", 99999.0)
+end
+
+fn submit_chat_turn(st: UiState, tel: GeodesicTelemetry, stream_now: bool) -> GeodesicTelemetry
   let prompt = trim_ws_str(st.composer_draft)
   if str_len(prompt) <= 0 then
     return tel
   end
-
-  st.user_msgs.push(prompt)
   st.composer_draft = ""
-  st.turn_count = st.turn_count + 1
-
   var next_tel = tel
+
+  # ---- 1. Slash Commands (`/scan`, `/diff`, `/theme <name>`, `/model`, `/clear`, `/help`) ----
+  if str_starts_with(prompt, "/") then
+    if prompt == "/clear" then
+      st.user_msgs = List.new()
+      st.agent_msgs = List.new()
+      st.agent_metas = List.new()
+      st.stream_active = false
+      st.stream_chars = 0
+      ui_set_scroll("chat_thread", 0.0)
+      return next_tel
+    elsif prompt == "/help" then
+      let htxt = "Available slash commands: /scan [keyword] refreshes the live workspace tree and AST index (or searches all workspace files for a keyword); /diff opens the staged unified diff with Apply Patch & Discard controls; /theme <name> switches among all 8 Crystalline palettes (diamond, cosmic, aurora, glacial, twilight, opal, ruby, emerald); /model cycles the active local model; /clear resets the chat stream."
+      push_agent_turn(st, prompt, htxt, "Command Palette · 6 commands", stream_now)
+      return next_tel
+    elsif prompt == "/diff" then
+      st.inspector_tab = 0
+      st.show_inspector = true
+      st.expanded_tool = 3
+      let p = st.patch
+      var dtxt = "Opened staged unified diff for "
+      dtxt = str_concat(dtxt, p.target_path)
+      dtxt = str_concat(dtxt, " (+")
+      dtxt = str_concat(dtxt, i64_to_str(p.added_lines as i64))
+      dtxt = str_concat(dtxt, " / -")
+      dtxt = str_concat(dtxt, i64_to_str(p.removed_lines as i64))
+      dtxt = str_concat(dtxt, " lines). Review both hunks in the right Diff Inspector and click Apply Patch or Discard.")
+      push_agent_turn(st, prompt, dtxt, str_concat("propose_patch · ", p.status_msg), stream_now)
+      return next_tel
+    elsif str_starts_with(prompt, "/theme") then
+      if str_len(prompt) > 7 then
+        let arg = trim_ws_str(str_slice(prompt, 7, str_len(prompt)))
+        let tid = geo_theme_from_name(arg)
+        st.theme_idx = tid
+        st.show_theme_popover = false
+        let th_new = geo_theme(tid)
+        push_agent_turn(st, prompt, str_concat("Switched workspace theme to ", str_concat(th_new.name, ". All 8 Coolors Crystalline palettes are also available from the frosted-glass Theme Popover in the top-right bar.")), str_concat("Theme · ", th_new.name), stream_now)
+      else
+        st.show_theme_popover = true
+        push_agent_turn(st, prompt, "Opened the frosted-glass 8-Theme Picker Popover. Pass a palette name like /theme aurora or /theme opal to switch directly from the keyboard.", "Theme Picker · 8 Palettes", stream_now)
+      end
+      return next_tel
+    elsif str_starts_with(prompt, "/model") then
+      if str_len(prompt) > 7 then
+        let arg = trim_ws_str(str_slice(prompt, 7, str_len(prompt)))
+        if arg == "0" or arg == "bonsai" then st.model_idx = 0
+        elsif arg == "1" or arg == "qwen" then st.model_idx = 1
+        elsif arg == "2" or arg == "llama" then st.model_idx = 2
+        else st.model_idx = (st.model_idx + 1) % 3
+        end
+      else
+        st.model_idx = (st.model_idx + 1) % 3
+      end
+      var mname = "Ternary-Bonsai-2.5-27B (1.58-bit PTQ1_0, 5.9 GB VRAM)"
+      if st.model_idx == 1 then mname = "Qwen2.5-Coder-7B (Q4_0, 4.1 GB VRAM, 142 tok/s)"
+      elsif st.model_idx == 2 then mname = "Llama-3.2-3B (Q4_0, 1.9 GB VRAM, 285 tok/s)"
+      end
+      push_agent_turn(st, prompt, str_concat("Active local model set to ", str_concat(mname, ". Toggle AST Fast / RTX 27B in the composer bar to choose instant CPU AST indexing or live CUDA generation.")), "Local Model Selector", stream_now)
+      return next_tel
+    elsif str_starts_with(prompt, "/scan") then
+      let t0 = clock_ms()
+      st.ws_files = discover_workspace_files()
+      next_tel = run_geodesic_pipeline("demo_q4_mini.gguf")
+      let t1 = clock_ms()
+      let ms_str = f64_to_str1(max(t1 - t0, 0.1))
+      if str_len(prompt) > 6 then
+        let q = trim_ws_str(str_slice(prompt, 6, str_len(prompt)))
+        let res = search_workspace_keyword(st.ws_files, q)
+        st.expanded_tool = 1
+        push_agent_turn(st, prompt, res, str_concat("search_files · ", str_concat(ms_str, " ms")), stream_now)
+      else
+        st.expanded_tool = 2
+        let files = st.ws_files
+        var ans = "Indexed "
+        ans = str_concat(ans, i64_to_str(files.len as i64))
+        ans = str_concat(ans, " workspace files across src/, cuda/, docs/, and root (")
+        ans = str_concat(ans, i64_to_str(next_tel.total_lines as i64))
+        ans = str_concat(ans, " LOC, ")
+        ans = str_concat(ans, i64_to_str(next_tel.total_symbols as i64))
+        ans = str_concat(ans, " symbols, ")
+        ans = str_concat(ans, i64_to_str(next_tel.total_contracts as i64))
+        ans = str_concat(ans, " contracts). Context pruned by ")
+        ans = str_concat(ans, f64_to_str1(next_tel.token_savings_pct))
+        ans = str_concat(ans, "% with ")
+        ans = str_concat(ans, f64_to_str2(next_tel.prefix_speedup))
+        ans = str_concat(ans, "x warm Prefix KV-Cache reuse. Click any file in the Explorer tree to inspect its source live.")
+        push_agent_turn(st, prompt, ans, str_concat("ast_index · ", str_concat(ms_str, " ms · 0 GC")), stream_now)
+      end
+      return next_tel
+    else
+      push_agent_turn(st, prompt, "Unknown slash command. Try /scan, /diff, /theme <name>, /model, /clear, or /help.", "Command Palette", stream_now)
+      return next_tel
+    end
+  end
+
+  # ---- 2. Standard Chat Turn (`RTX 27B` live CUDA or `AST Fast` local CPU) ----
   if st.live_gpu_mode then
     let has_exe = file_size("geodesic_cuda.exe") > 0
     let has_gguf = file_size("models/Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf") > 0
@@ -188,18 +432,15 @@ fn submit_chat_turn(st: UiState, tel: GeodesicTelemetry) -> GeodesicTelemetry
         let reply = extract_cuda_reply(raw_txt)
         let meta = extract_cuda_speed_meta(raw_txt)
         if str_len(reply) > 0 then
-          st.agent_msgs.push(reply)
+          push_agent_turn(st, prompt, reply, meta, stream_now)
         else
-          st.agent_msgs.push("Completed RTX CUDA generation pass with empty text output.")
+          push_agent_turn(st, prompt, "Completed RTX CUDA generation pass with empty text output.", meta, stream_now)
         end
-        st.agent_metas.push(meta)
       else
-        st.agent_msgs.push("Live GPU backend returned an error. Ensure the GPU has ~6.0 GiB free VRAM and retry, or switch to AST Fast mode.")
-        st.agent_metas.push("RTX CUDA · Fallback Notice")
+        push_agent_turn(st, prompt, "Live GPU backend returned an error. Ensure the GPU has ~6.0 GiB free VRAM and retry, or switch to AST Fast mode.", "RTX CUDA · Fallback", stream_now)
       end
     else
-      st.agent_msgs.push("Place geodesic_cuda.exe and models/Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf in the Geodesic working directory to enable Live RTX 27B chat.")
-      st.agent_metas.push("RTX 27B · Model Not Found")
+      push_agent_turn(st, prompt, "Place geodesic_cuda.exe and models/Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf in the Geodesic working directory to enable Live RTX 27B chat.", "RTX 27B · Setup Needed", stream_now)
     end
   else
     let t0 = clock_ms()
@@ -208,7 +449,7 @@ fn submit_chat_turn(st: UiState, tel: GeodesicTelemetry) -> GeodesicTelemetry
     let ms_str = f64_to_str1(max(t1 - t0, 0.1))
     let saved_str = f64_to_str1(next_tel.token_savings_pct)
     let kv_str = f64_to_str2(next_tel.prefix_speedup)
-    var ans = "Local AST index scanned "
+    var ans = "Scanned "
     ans = str_concat(ans, i64_to_str(next_tel.files_scanned as i64))
     ans = str_concat(ans, " Genesis modules (")
     ans = str_concat(ans, i64_to_str(next_tel.total_symbols as i64))
@@ -216,14 +457,11 @@ fn submit_chat_turn(st: UiState, tel: GeodesicTelemetry) -> GeodesicTelemetry
     ans = str_concat(ans, i64_to_str(next_tel.total_contracts as i64))
     ans = str_concat(ans, " contracts) with ")
     ans = str_concat(ans, saved_str)
-    ans = str_concat(ans, "% context pruning and ")
+    ans = str_concat(ans, "% AST context pruning and ")
     ans = str_concat(ans, kv_str)
-    ans = str_concat(ans, "x warm prefix KV-cache reuse. Toggle RTX 27B in the composer below to stream live answers from Ternary-Bonsai-2.5-27B on your RTX 5070 Ti.")
-    st.agent_msgs.push(ans)
-    st.agent_metas.push(str_concat("AST Fast Engine · ", str_concat(ms_str, " ms · 0 GC")))
+    ans = str_concat(ans, "x warm prefix KV-cache reuse. Try /scan <keyword>, /diff, /theme aurora, or switch AST Fast to RTX 27B for live GPU generation.")
+    push_agent_turn(st, prompt, ans, str_concat("AST Fast · ", str_concat(ms_str, " ms · 0 GC")), stream_now)
   end
-
-  ui_set_scroll("chat_thread", 99999.0)
   return next_tel
 end
 
@@ -297,6 +535,106 @@ fn render_sidebar_model(
   return clicked
 end
 
+fn render_tree_folder_group(
+  grp: str,
+  label: str,
+  is_open: bool,
+  st: UiState,
+  th: GeoTheme
+) -> bool
+  let files = st.ws_files
+  var grp_cnt: i32 = 0
+  for i in 0..files.len do
+    let wf = files[i]
+    if wf.dir_group == grp then grp_cnt = grp_cnt + 1 end
+  end
+  if grp_cnt == 0 then return is_open end
+
+  var next_open = is_open
+  var chev = "chevron_right"
+  if is_open then chev = "chevron_down" end
+  var fld_btn_s = FolderRowBtnLight
+  if th.dark then fld_btn_s = FolderRowBtnDark end
+
+  ui_panel(RowBetween) do
+    ui_panel(RowXs) do
+      ui_icon(chev, 11.0, th.ic_muted)
+      if ui_button(str_concat("fld_", grp), label, fld_btn_s) then
+        next_open = not is_open
+      end
+    end
+    ui_text(i64_to_str(grp_cnt as i64), th.t_subtle)
+  end
+
+  if next_open then
+    for i in 0..files.len do
+      let wf = files[i]
+      if wf.dir_group == grp then
+        let selected = (st.selected_file_path == wf.rel_path)
+        var row_s = TreeFileRowIdle
+        var txt_s = th.s_row_off
+        if selected then
+          txt_s = th.s_row_on
+          if th.dark then row_s = TreeFileRowOnDark else row_s = TreeFileRowOnLight end
+        end
+        var bdg_s = LangBadgeLight
+        if wf.lang == "GEN" then
+          if th.dark then bdg_s = LangBadgeAccentDark else bdg_s = LangBadgeAccentLight end
+        elsif wf.lang == "CU" then
+          if th.dark then bdg_s = LangBadgeCuDark else bdg_s = LangBadgeCuLight end
+        else
+          if th.dark then bdg_s = LangBadgeDark else bdg_s = LangBadgeLight end
+        end
+        var ic_c = th.ic_muted
+        if selected then ic_c = th.ic_brand end
+        ui_panel(row_s) do
+          ui_panel(RowSm) do
+            ui_icon("file", 12.0, ic_c)
+            if ui_button(str_concat("wf_", i64_to_str(i as i64)), wf.name, txt_s) then
+              open_workspace_file(st, wf.rel_path)
+              st.inspector_tab = 1
+              st.show_inspector = true
+            end
+          end
+          ui_text(wf.lang, bdg_s)
+        end
+      end
+    end
+  end
+  return next_open
+end
+
+fn render_tool_pill(
+  idx: i32,
+  icon: str,
+  icon_col: u32,
+  name: str,
+  meta: str,
+  st: UiState,
+  th: GeoTheme
+)
+  let active = (st.expanded_tool == idx)
+  var pill_s = ToolPillLight
+  if th.dark then
+    if active then pill_s = ToolPillOnDark else pill_s = ToolPillDark end
+  else
+    if active then pill_s = ToolPillOnLight else pill_s = ToolPillLight end
+  end
+  var btn_s = th.s_row_off
+  if active then btn_s = th.s_row_on end
+  ui_panel(pill_s) do
+    ui_icon(icon, 12.0, icon_col)
+    if ui_button(str_concat("tool_p_", i64_to_str(idx as i64)), name, btn_s) then
+      if st.expanded_tool == idx then
+        st.expanded_tool = -1
+      else
+        st.expanded_tool = idx
+      end
+    end
+    ui_text(meta, th.t_subtle)
+  end
+end
+
 fn render_diff_row(kind: i32, lineno: str, code: str, th: GeoTheme)
   # kind: 0=context, 1=add, 2=del, 3=hunk
   if kind == 1 then
@@ -367,12 +705,12 @@ fn render_theme_popover_item(
   end
 end
 
-# ---- Main 3-Pane Geodesic v0.5 Workspace Builder ----
+# ---- Main 3-Pane Geodesic v0.6 Workspace Builder ----
 fn build_geodesic_workspace(w: f32, h: f32, st: UiState, tel: GeodesicTelemetry) -> bool
   var trigger_send = false
   let th = geo_theme(st.theme_idx)
 
-  # Active model & telemetry strings (Spotlight: Ternary-Bonsai-2.5-27B!)
+  # Active model & telemetry strings
   var model_short = "Ternary-Bonsai-2.5-27B"
   var model_speed = "1.58b · 29 t/s"
   var vram_label = "5.9 / 12.0 GB"
@@ -408,19 +746,19 @@ fn build_geodesic_workspace(w: f32, h: f32, st: UiState, tel: GeodesicTelemetry)
     str_concat(" KiB · ", str_concat(i64_to_str(tel.gguf_tensors as i64), " tensors"))
   )
 
-  # Session hero prompt (Single flowing string — automatic `wrap: true` word-wrapping!)
-  var session_prompt = "Profile the Cayley SO(3) SIMD kernel in genesis-lang, remove the boundary clamp branch, and verify bit-identical f64 parity against Rust."
+  # Session hero prompt (Single flowing string — automatic `wrap: true`!)
+  var session_prompt = "Profile the Cayley SO(3) SIMD kernel in src/engine.gen, remove the boundary clamp branch, and stage a unified patch."
   if st.session_idx == 1 then
-    session_prompt = "Upgrade Geodesic to genesis-ui v0.5 with clipped mouse-wheel scrolling, automatic multi-line word wrapping, per-side CSS borders, and frosted-glass overlays."
+    session_prompt = "Add a live collapsible workspace file tree, click-to-open line-numbered preview, inline tool traces, and slash commands to Geodesic v0.6."
   elsif st.session_idx == 2 then
-    session_prompt = "Audit the 1.58-bit PTQ1_0 (GGML TYPE 143) unpacker and Walsh-Hadamard FWHT-1024 signs against Ternary-Bonsai-2.5-27B on RTX 5070 Ti."
+    session_prompt = "Audit the 1.58-bit PTQ1_0 (GGML TYPE 143) unpacker and Walsh-Hadamard FWHT-1024 signs against Ternary-Bonsai-2.5-27B."
   elsif st.session_idx == 3 then
     session_prompt = "Prototype a zero-GC sparse voxel octree raymarch kernel in Genesis SoA with unified AVX2 CPU and coalesced CUDA emission."
   elsif st.session_idx == 4 then
-    session_prompt = "New local session ready — type a prompt below and press Enter (or toggle RTX 27B to chat live with Ternary-Bonsai-2.5-27B)."
+    session_prompt = "New local session ready — type a prompt or slash command (/scan, /diff, /theme, /model, /help) below."
   end
 
-  var composer_display = "Ask Geodesic to inspect, refactor, or chat with Ternary-Bonsai-2.5-27B..."
+  var composer_display = "Ask Geodesic or type /scan, /diff, /theme, /model, /help..."
   if str_len(st.composer_draft) > 0 then
     composer_display = str_concat(st.composer_draft, "|")
   end
@@ -440,25 +778,35 @@ fn build_geodesic_workspace(w: f32, h: f32, st: UiState, tel: GeodesicTelemetry)
     if th.dark then eng_btn_s = EngPillFastDark else eng_btn_s = EngPillFastLight end
   end
 
+  var tool_det_s = ToolDetailLight
+  var discard_s = PatchDiscardLight
+  var slash_s = SlashHintLight
+  if th.dark then
+    tool_det_s = ToolDetailDark
+    discard_s = PatchDiscardDark
+    slash_s = SlashHintDark
+  end
+
+  let ws_cnt = st.ws_files.len
+  let p_ref = st.patch
+
   ui_begin_frame(w, h)
   ui_panel(th.s_root) do
     # =================================================================
     # 1. MINIMAL AIRY TOP APP BAR (46px — native `border_b` hairline!)
     # =================================================================
     ui_panel(th.s_topbar) do
-      # Left: Original Geodesic faceted polyhedron mark + Geodesic + quiet workspace breadcrumb
       ui_panel(RowCenter) do
         ui_icon("geodesic", 18.0, th.ic_brand)
         ui_text("Geodesic", th.t_brand)
         ui_panel(RowXs) do
           ui_text("/", th.t_subtle)
-          ui_text("genesis-lang", th.t_med)
+          ui_text("geodesic", th.t_med)
           ui_text("/", th.t_subtle)
           ui_text("main", th.t_muted)
         end
       end
 
-      # Center: Borderless-until-selected segmented mode switch
       ui_panel(th.s_seg_track) do
         var m0_s = th.s_seg_off
         var m1_s = th.s_seg_off
@@ -471,7 +819,6 @@ fn build_geodesic_workspace(w: f32, h: f32, st: UiState, tel: GeodesicTelemetry)
         if ui_button("mode_2", "Chat", m2_s) then st.mode = 2 end
       end
 
-      # Right: Quiet inline model indicator + 8-Theme Frosted Popover trigger + inspector toggle
       ui_panel(RowCenter) do
         ui_panel(RowSm) do
           ui_icon("dot", 10.0, th.ic_em)
@@ -498,7 +845,7 @@ fn build_geodesic_workspace(w: f32, h: f32, st: UiState, tel: GeodesicTelemetry)
     # =================================================================
     ui_panel(MainBody) do
       # ---------------------------------------------------------------
-      # LEFT SIDEBAR (258px — native `border_r`, Borderless-Until-Selected!)
+      # LEFT SIDEBAR (258px — Live Workspace File Tree + Sessions + Models!)
       # ---------------------------------------------------------------
       ui_panel(th.s_sidebar) do
         if ui_button("btn_new_sess", "+  New Session", th.s_new_btn) then
@@ -508,27 +855,49 @@ fn build_geodesic_workspace(w: f32, h: f32, st: UiState, tel: GeodesicTelemetry)
           st.user_msgs = List.new()
           st.agent_msgs = List.new()
           st.agent_metas = List.new()
+          st.stream_active = false
           ui_set_scroll("chat_thread", 0.0)
         end
 
-        ui_text("SESSIONS", th.t_sec)
-
-        if render_sidebar_session("sess_0", "spinner", th.ic_brand, "Optimize Cayley SO(3)", "Running · Step 4 of 5", st.session_idx == 0, th) then
-          st.session_idx = 0
-        end
-        if render_sidebar_session("sess_1", "check", th.ic_em, "Genesis UI v0.5 upgrade", "Done · Frosted Glass", st.session_idx == 1, th) then
-          st.session_idx = 1
-        end
-        if render_sidebar_session("sess_2", "check", th.ic_em, "Bonsai 2.5 PTQ1_0 RTX", "Done · 29.2 tok/s", st.session_idx == 2, th) then
-          st.session_idx = 2
-        end
-        if render_sidebar_session("sess_3", "dot", th.ic_subtle, "Voxel SVO raymarch", "Idle · 12m ago", st.session_idx == 3, th) then
-          st.session_idx = 3
+        # Clean compact sidebar mode switch: Files (live tree) | Sessions
+        ui_panel(RowBetween) do
+          ui_panel(th.s_seg_track) do
+            var sb0 = th.s_seg_off
+            var sb1 = th.s_seg_off
+            if st.sidebar_tab == 0 then sb0 = th.s_seg_on end
+            if st.sidebar_tab == 1 then sb1 = th.s_seg_on end
+            if ui_button("sb_files", "Files", sb0) then st.sidebar_tab = 0 end
+            if ui_button("sb_sess", "Sessions", sb1) then st.sidebar_tab = 1 end
+          end
+          ui_text(str_concat(i64_to_str(ws_cnt as i64), " files"), th.t_subtle)
         end
 
-        ui_spacer(0.05)
+        if st.sidebar_tab == 0 then
+          # Real scrollable collapsible workspace directory tree!
+          ui_scroll_begin("ws_tree", SideTreeScroll)
+            st.open_src = render_tree_folder_group("src", "src/", st.open_src, st, th)
+            st.open_cuda = render_tree_folder_group("cuda", "cuda/", st.open_cuda, st, th)
+            st.open_docs = render_tree_folder_group("docs", "docs/", st.open_docs, st, th)
+            st.open_root = render_tree_folder_group("root", "root/", st.open_root, st, th)
+          ui_scroll_end()
+        else
+          ui_scroll_begin("ws_sessions", SideTreeScroll)
+            if render_sidebar_session("sess_0", "spinner", th.ic_brand, "Optimize Cayley SO(3)", "Active · 2 hunks staged", st.session_idx == 0, th) then
+              st.session_idx = 0
+            end
+            if render_sidebar_session("sess_1", "check", th.ic_em, "Geodesic v0.6 Workspace", "Done · Live File Tree", st.session_idx == 1, th) then
+              st.session_idx = 1
+            end
+            if render_sidebar_session("sess_2", "check", th.ic_em, "Bonsai 2.5 PTQ1_0 RTX", "Done · 29.2 tok/s", st.session_idx == 2, th) then
+              st.session_idx = 2
+            end
+            if render_sidebar_session("sess_3", "dot", th.ic_subtle, "Voxel SVO raymarch", "Idle · 12m ago", st.session_idx == 3, th) then
+              st.session_idx = 3
+            end
+          ui_scroll_end()
+        end
+
         ui_panel(th.s_hh) do end
-
         ui_text("LOCAL MODELS", th.t_sec)
 
         if render_sidebar_model("mod_0", "Ternary-Bonsai-2.5", "5.9 GB", st.model_idx == 0, th) then
@@ -541,21 +910,17 @@ fn build_geodesic_workspace(w: f32, h: f32, st: UiState, tel: GeodesicTelemetry)
           st.model_idx = 2
         end
 
-        ui_spacer(1.0)
-
         ui_panel(th.s_hh) do end
-        ui_spacer(0.03)
         ui_panel(RowSm) do
           ui_icon("layers", 13.0, th.ic_brand)
-          ui_text("SU Research · Geodesic v0.5", th.t_muted_sm)
+          ui_text("SU Research · Geodesic v0.6", th.t_muted_sm)
         end
       end
 
       # ---------------------------------------------------------------
-      # CENTER AGENT THREAD (Real `overflow: scroll` + Floating Frosted Composer!)
+      # CENTER AGENT THREAD (Real `overflow: scroll` + Clean Unboxed Prose!)
       # ---------------------------------------------------------------
       ui_panel(th.s_center) do
-        # Scrollable Clipped Conversation Stream (`WM_MOUSEWHEEL` + rounded scrollbar!)
         ui_scroll_begin("chat_thread", CenterScroll)
           # 1. Right-aligned soft floating User Prompt Bubble (`wrap: true`!)
           ui_panel(RowEnd) do
@@ -564,64 +929,77 @@ fn build_geodesic_workspace(w: f32, h: f32, st: UiState, tel: GeodesicTelemetry)
             end
           end
 
-          # 2. Quiet Unboxed Agent Turn Header (Original Geodesic polyhedron avatar)
+          # 2. Quiet Unboxed Agent Turn Header
           ui_panel(RowSm) do
             ui_icon("geodesic", 16.0, th.ic_brand)
             ui_text("Geodesic", th.t_agent)
-            ui_text("1.8s", th.t_muted_sm)
+            ui_text("1.4s · 4 tools", th.t_muted_sm)
           end
 
-          # 3. Unboxed Two-Tone Execution Steps (ZERO card per step!)
+          # 3. Clean Cursor/Linear-Style Inline Tool Execution Strip (`flex_wrap: true`, ZERO left-accent boxes!)
           if st.mode != 2 then
             ui_panel(ColSteps) do
-              ui_panel(RowSm) do
-                ui_icon("check", 13.0, th.ic_em)
-                ui_text("Thought for 1.8s", th.t_muted)
-                ui_icon("chevron_right", 11.0, th.ic_subtle)
+              ui_panel(ToolStripWrap) do
+                render_tool_pill(0, "file", th.ic_brand, "read_file", "engine.gen", st, th)
+                render_tool_pill(1, "search", th.ic_cyn, "search_files", "14 hits", st, th)
+                render_tool_pill(2, "layers", th.ic_em, "ast_index", ctx_saved_str, st, th)
+                render_tool_pill(3, "diff", th.ic_ame, "propose_patch", "+26 -19", st, th)
               end
 
-              ui_panel(RowSm) do
-                ui_icon("file", 13.0, th.ic_muted)
-                ui_text("Read", th.t_muted)
-                if ui_button("step_read", "src/codegen_c.rs", th.s_step_btn) then
-                  st.inspector_tab = 2
-                  st.show_inspector = true
+              if st.expanded_tool == 0 then
+                ui_panel(tool_det_s) do
+                  ui_panel(RowSm) do
+                    ui_icon("check", 12.0, th.ic_em)
+                    ui_text("read_file(\"src/engine.gen\") · 10.3 KiB · zero-GC arena verified", th.t_muted_sm)
+                  end
+                  if ui_button("td_open_file", "Inspect File", th.s_ghost) then
+                    open_workspace_file(st, "src/engine.gen")
+                    st.inspector_tab = 1
+                    st.show_inspector = true
+                  end
                 end
-                ui_text("L214-298", th.t_subtle)
-              end
-
-              ui_panel(RowSm) do
-                ui_icon("edit", 13.0, th.ic_ame)
-                ui_text("Edited", th.t_muted)
-                if ui_button("step_edit", "src/codegen_c.rs", th.s_step_btn) then
-                  st.inspector_tab = 0
-                  st.show_inspector = true
+              elsif st.expanded_tool == 1 then
+                ui_panel(tool_det_s) do
+                  ui_panel(RowSm) do
+                    ui_icon("search", 12.0, th.ic_cyn)
+                    ui_text("search_files(\"cayley\") · 14 matches across src/engine.gen & src/ternary.gen", th.t_muted_sm)
+                  end
+                  if ui_button("td_open_src", "Open File", th.s_ghost) then
+                    open_workspace_file(st, "src/ternary.gen")
+                    st.inspector_tab = 1
+                    st.show_inspector = true
+                  end
                 end
-                ui_text("+14", th.t_em)
-                ui_text("-19", th.t_rose)
-              end
-
-              ui_panel(RowSm) do
-                ui_icon("terminal", 13.0, th.ic_cyn)
-                ui_text("Ran", th.t_muted)
-                if ui_button("step_run", "bench_genesis.exe --1m", th.s_step_btn) then
-                  st.inspector_tab = 1
-                  st.show_inspector = true
+              elsif st.expanded_tool == 2 then
+                ui_panel(tool_det_s) do
+                  ui_panel(RowSm) do
+                    ui_icon("check", 12.0, th.ic_em)
+                    ui_text(str_concat("ast_index() · ", str_concat(i64_to_str(tel.total_symbols as i64), str_concat(" symbols indexed · ", ctx_saved_str))), th.t_muted_sm)
+                  end
+                  if ui_button("td_open_rt", "Telemetry", th.s_ghost) then
+                    st.inspector_tab = 3
+                    st.show_inspector = true
+                  end
                 end
-                ui_text("138.4 ms · 60/60 passed", th.t_muted_sm)
-              end
-
-              ui_panel(RowSm) do
-                ui_icon("spinner", 13.0, th.ic_sap)
-                ui_text("Verified bit-identical f64 parity against Rust", th.t_muted)
+              elsif st.expanded_tool == 3 then
+                ui_panel(tool_det_s) do
+                  ui_panel(RowSm) do
+                    ui_icon("diff", 12.0, th.ic_ame)
+                    ui_text(str_concat("propose_patch(\"src/engine.gen\") · ", p_ref.status_msg), th.t_muted_sm)
+                  end
+                  if ui_button("td_open_diff", "Review Diff", th.s_ghost) then
+                    st.inspector_tab = 0
+                    st.show_inspector = true
+                  end
+                end
               end
             end
           end
 
-          # 4. Calm Unboxed Auto-Wrapped Prose Reply (`wrap: true`, `line_height: 1.52`)
-          ui_text("Hoisted the SoA column pointers into __restrict registers and removed the loop-interior clamp branch. The 1M-body Cayley SO(3) kernel now runs in 138.40 ms (1.03x faster than Rust, 2.70x faster than C++17) with an exact f64 checksum match.", th.t_prose)
+          # 4. Calm Unboxed Auto-Wrapped Prose Reply Directly on Canvas (`wrap: true`, `line_height: 1.52`)
+          ui_text("Hoisted the SoA column pointers into __restrict registers and removed the loop-interior clamp branch. The 1M-body Cayley SO(3) kernel now runs in 138.40 ms (1.03x faster than Rust, 2.70x faster than C++17) with an exact f64 checksum match. Both hunks are staged in the Diff Inspector ready to apply or discard.", th.t_prose)
 
-          # 5. Single Refined Recessed Code Block Card (`border_b` on header!)
+          # 5. Single Refined Recessed Code Block Card
           ui_panel(th.s_code_card) do
             ui_panel(code_hdr_s) do
               ui_panel(RowSm) do
@@ -675,7 +1053,7 @@ fn build_geodesic_workspace(w: f32, h: f32, st: UiState, tel: GeodesicTelemetry)
             end
           end
 
-          # 6. Dynamic Live Conversation Turns Appended by User (clean unboxed prose directly on canvas!)
+          # 6. Dynamic Live Conversation Turns & Slash Command Outputs (Unboxed On-Canvas Prose + Progressive Streaming!)
           let u_list = st.user_msgs
           let a_list = st.agent_msgs
           let m_list = st.agent_metas
@@ -694,14 +1072,31 @@ fn build_geodesic_workspace(w: f32, h: f32, st: UiState, tel: GeodesicTelemetry)
                   ui_text(m_list[ti], th.t_muted_sm)
                 end
               end
-              ui_text(a_list[ti], th.t_prose)
+              var shown_txt = a_list[ti]
+              if ti == (a_list.len - 1) and st.stream_active then
+                let lim = st.stream_chars
+                if lim < str_len(shown_txt) then
+                  shown_txt = str_concat(str_slice(shown_txt, 0, lim), " |")
+                end
+              end
+              ui_text(shown_txt, th.t_prose)
             end
           end
         ui_scroll_end()
 
-        # 8. Floating Frosted-Glass Two-Zone Bottom Prompt Composer (`position: absolute`, `z_index: 50`, `backdrop_blur: 10`)
+        # 7. Floating Frosted Slash-Command Hint Bar (visible when typing `/` in composer!)
+        if str_starts_with(st.composer_draft, "/") then
+          ui_panel(slash_s) do
+            ui_panel(RowSm) do
+              ui_icon("terminal", 12.0, th.ic_brand)
+              ui_text("/scan  ·  /diff  ·  /theme <name>  ·  /model  ·  /clear  ·  /help", th.t_med)
+            end
+            ui_text("Enter to run", th.t_subtle)
+          end
+        end
+
+        # 8. Floating Frosted-Glass Two-Zone Bottom Prompt Composer (`z_index: 50`, `backdrop_blur: 10`)
         ui_panel(th.s_composer) do
-          # Zone 1: Spacious text input
           ui_panel(ComposerInputArea) do
             if str_len(st.composer_draft) > 0 then
               ui_text(composer_display, th.t_user)
@@ -710,11 +1105,10 @@ fn build_geodesic_workspace(w: f32, h: f32, st: UiState, tel: GeodesicTelemetry)
             end
           end
 
-          # Zone 2: Quiet inline controls + clickable `AST Fast` / `RTX 27B` toggle + circular gradient `arrow_up` Send!
           ui_panel(RowBetween) do
             ui_panel(RowCenter) do
               if ui_icon_button("btn_attach", "paperclip", 14.0, th.s_icon_btn) then
-                st.composer_draft = "Explain why Structure-of-Arrays (SoA) is faster than AoS in 3 bullet points."
+                st.composer_draft = "/scan"
               end
               if ui_button("btn_eng_mode", eng_lbl, eng_btn_s) then
                 st.live_gpu_mode = not st.live_gpu_mode
@@ -728,7 +1122,7 @@ fn build_geodesic_workspace(w: f32, h: f32, st: UiState, tel: GeodesicTelemetry)
 
             if ui_icon_button("btn_send", "arrow_up", 15.0, th.s_send_btn) then
               if str_len(st.composer_draft) == 0 then
-                st.composer_draft = "Summarize the local workspace AST index and prefix KV-cache telemetry."
+                st.composer_draft = "/scan"
               end
               trigger_send = true
             end
@@ -737,11 +1131,10 @@ fn build_geodesic_workspace(w: f32, h: f32, st: UiState, tel: GeodesicTelemetry)
       end
 
       # ---------------------------------------------------------------
-      # RIGHT LIVE INSPECTOR (430px — native `border_l`, `overflow: scroll`!)
+      # RIGHT LIVE INSPECTOR (430px — `Diff` | `File` | `Terminal` | `Runtime`)
       # ---------------------------------------------------------------
       if st.show_inspector then
         ui_panel(th.s_insp) do
-          # Clean Flush Tab Strip using native per-side `border_b` on active tab!
           ui_panel(th.s_insp_tabs) do
             var slot0 = TabSlot
             var ic0 = th.ic_muted
@@ -765,8 +1158,8 @@ fn build_geodesic_workspace(w: f32, h: f32, st: UiState, tel: GeodesicTelemetry)
               tb1 = th.s_tab_on
             end
             ui_panel(slot1) do
-              ui_icon("terminal", 12.0, ic1)
-              if ui_button("insp_1", "Terminal", tb1) then st.inspector_tab = 1 end
+              ui_icon("file", 12.0, ic1)
+              if ui_button("insp_1", "File", tb1) then st.inspector_tab = 1 end
             end
 
             var slot2 = TabSlot
@@ -778,24 +1171,36 @@ fn build_geodesic_workspace(w: f32, h: f32, st: UiState, tel: GeodesicTelemetry)
               tb2 = th.s_tab_on
             end
             ui_panel(slot2) do
-              ui_icon("layers", 12.0, ic2)
-              if ui_button("insp_2", "Runtime", tb2) then st.inspector_tab = 2 end
+              ui_icon("terminal", 12.0, ic2)
+              if ui_button("insp_2", "Terminal", tb2) then st.inspector_tab = 2 end
+            end
+
+            var slot3 = TabSlot
+            var ic3 = th.ic_muted
+            var tb3 = th.s_tab_off
+            if st.inspector_tab == 3 then
+              slot3 = th.s_tab_bar
+              ic3 = th.ic_brand
+              tb3 = th.s_tab_on
+            end
+            ui_panel(slot3) do
+              ui_icon("layers", 12.0, ic3)
+              if ui_button("insp_3", "Runtime", tb3) then st.inspector_tab = 3 end
             end
           end
 
           if st.inspector_tab == 0 then
             # =========================================================
-            # TAB 0: SCROLLABLE CURSOR-GRADE UNIFIED DIFF VIEWER
+            # TAB 0: SCROLLABLE UNIFIED DIFF + INTERACTIVE APPLY/DISCARD!
             # =========================================================
             ui_panel(th.s_insp_head) do
               ui_panel(RowXs) do
                 ui_icon("file", 13.0, th.ic_muted)
-                ui_text("src /", th.t_subtle)
-                ui_text("codegen_c.rs", th.t_med)
+                ui_text(p_ref.target_path, th.t_med)
               end
               ui_panel(RowSm) do
-                ui_text("+26", th.t_em)
-                ui_text("-19", th.t_rose)
+                ui_text(str_concat("+", i64_to_str(p_ref.added_lines as i64)), th.t_em)
+                ui_text(str_concat("-", i64_to_str(p_ref.removed_lines as i64)), th.t_rose)
               end
             end
 
@@ -838,15 +1243,76 @@ fn build_geodesic_workspace(w: f32, h: f32, st: UiState, tel: GeodesicTelemetry)
             ui_scroll_end()
 
             ui_panel(th.s_insp_foot) do
-              ui_panel(RowSm) do
-                ui_icon("check_circle", 13.0, th.ic_em)
-                ui_text("60/60 tests passed · 138.40 ms", th.t_muted_sm)
+              if p_ref.status == 0 then
+                ui_panel(RowSm) do
+                  ui_icon("diff", 13.0, th.ic_brand)
+                  ui_text("2 hunks staged", th.t_muted_sm)
+                end
+                ui_panel(RowSm) do
+                  if ui_button("btn_discard_patch", "Discard", discard_s) then
+                    discard_sandbox_patch(p_ref)
+                  end
+                  if ui_button("btn_apply_patch", "Apply Patch", PatchApplyBtn) then
+                    let _ok = apply_sandbox_patch(p_ref)
+                  end
+                end
+              elsif p_ref.status == 1 then
+                ui_panel(RowSm) do
+                  ui_icon("check_circle", 13.0, th.ic_em)
+                  ui_text(p_ref.status_msg, th.t_em)
+                end
+                if ui_button("btn_reset_patch", "Reset", th.s_ghost) then
+                  reset_sandbox_patch(p_ref)
+                end
+              else
+                ui_panel(RowSm) do
+                  ui_icon("close", 12.0, th.ic_muted)
+                  ui_text(p_ref.status_msg, th.t_muted_sm)
+                end
+                if ui_button("btn_reset_patch2", "Restore", th.s_ghost) then
+                  reset_sandbox_patch(p_ref)
+                end
               end
-              ui_text("f64 exact", th.t_em)
             end
           elsif st.inspector_tab == 1 then
             # =========================================================
-            # TAB 1: SCROLLABLE LIVE TERMINAL CONSOLE
+            # TAB 1: REAL LIVE WORKSPACE FILE PREVIEW (`overflow: scroll`!)
+            # =========================================================
+            let f_kib = (st.selected_file_bytes as f64) / 1024.0
+            let f_meta = str_concat(
+              str_concat(i64_to_str(st.selected_file_total_lines as i64), " LOC · "),
+              str_concat(f64_to_str1(f_kib), " KiB")
+            )
+            ui_panel(th.s_insp_head) do
+              ui_panel(RowSm) do
+                ui_icon("file", 13.0, th.ic_brand)
+                ui_text(st.selected_file_path, th.t_med)
+              end
+              ui_text(f_meta, th.t_muted_sm)
+            end
+
+            ui_scroll_begin("file_view", ColDiffBody)
+              let p_lines = st.preview_lines
+              for li in 0..p_lines.len do
+                ui_panel(FilePreviewRow) do
+                  ui_text(pad_lineno(li + 1), th.t_ln)
+                  ui_text(p_lines[li], th.t_diff_ctx)
+                end
+              end
+            ui_scroll_end()
+
+            ui_panel(th.s_insp_foot) do
+              ui_panel(RowSm) do
+                ui_icon("check_circle", 13.0, th.ic_em)
+                ui_text(str_concat("Live disk read · ", st.selected_file_lang), th.t_muted_sm)
+              end
+              if ui_button("btn_file_to_diff", "View Diff", th.s_ghost) then
+                st.inspector_tab = 0
+              end
+            end
+          elsif st.inspector_tab == 2 then
+            # =========================================================
+            # TAB 2: SCROLLABLE LIVE TERMINAL CONSOLE
             # =========================================================
             ui_panel(th.s_insp_head) do
               ui_panel(RowSm) do
@@ -877,7 +1343,7 @@ fn build_geodesic_workspace(w: f32, h: f32, st: UiState, tel: GeodesicTelemetry)
             ui_scroll_end()
           else
             # =========================================================
-            # TAB 2: SCROLLABLE LOCAL RUNTIME & ENGINE TELEMETRY
+            # TAB 3: SCROLLABLE LOCAL RUNTIME & ENGINE TELEMETRY
             # =========================================================
             ui_panel(th.s_insp_head) do
               ui_panel(RowSm) do
@@ -930,8 +1396,8 @@ fn build_geodesic_workspace(w: f32, h: f32, st: UiState, tel: GeodesicTelemetry)
                   ui_text(ui_us_str, th.t_em)
                 end
                 ui_panel(RowBetween) do
-                  ui_text("CSS Parity", th.t_muted)
-                  ui_text("Scroll · Wrap · Blur · z-index", th.t_med)
+                  ui_text("Workspace Files", th.t_muted)
+                  ui_text(str_concat(i64_to_str(ws_cnt as i64), " live indexed"), th.t_med)
                 end
               end
             ui_scroll_end()

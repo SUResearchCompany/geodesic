@@ -18,12 +18,12 @@ import "agent_sandbox.gen"
 import "ui.gen"
 
 fn print_help()
-  println("Geodesic v0.5 (geo) — SU Research Company (Systemic Universe)")
-  println("Native Local AI Runtime (Q4_0 + 1.58-Bit Ternary Bonsai 2.5 RTX CUDA) & genesis-ui v0.5 Workspace")
+  println("Geodesic v0.6 (geo) — SU Research Company (Systemic Universe)")
+  println("Native Local AI Coding Agent (Live Workspace Tree, Diff Sandbox, Slash Commands) & 1.58-Bit Ternary 27B CUDA Runtime")
   println("")
   println("USAGE:")
   println("  geodesic.exe --ui [--theme <name>]                        Launch interactive 1440x900 native Win32 workspace")
-  println("  geodesic.exe ui-dump <bmp> [--theme <name>] [--open-themes]")
+  println("  geodesic.exe ui-dump <bmp> [--theme <name>] [--tab <diff|file|terminal|runtime>] [--open-themes] [--run-cmd \"/scan\"]")
   println("                                                            Render 1440x900 workspace BMP")
   println("  geodesic.exe --screenshot <bmp> [--theme <name>]          Alias for ui-dump")
   println("  geodesic.exe gguf <file.gguf>                             64-bit streaming GGUF v2/v3 inspector (multi-GB ready)")
@@ -35,11 +35,8 @@ fn print_help()
   println("THEMES (--theme <name>, or open the frosted-glass 8-Theme Popover in --ui):")
   println("  diamond | cosmic | aurora | glacial | twilight | opal | ruby | emerald")
   println("")
-  println("EXAMPLES:")
-  println("  geodesic.exe --ui --theme aurora")
-  println("  geodesic.exe --screenshot preview.bmp --theme diamond")
-  println("  geodesic.exe gguf models/bonsai25_ternary_test.gguf")
-  println("  geodesic.exe run models/Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf --gpu --prompt \"The capital of France is\"")
+  println("INTERACTIVE SLASH COMMANDS (inside --ui composer):")
+  println("  /scan [keyword]  |  /diff  |  /theme <name>  |  /model  |  /clear  |  /help")
 end
 
 fn parse_pos_int(s: str, fallback: i32) -> i32
@@ -228,6 +225,8 @@ fn main()
   var use_chat = false
   var open_themes = false
   var scroll_chat_px: i32 = 0
+  var init_tab: i32 = 0
+  var run_cmd_str = ""
   var theme_idx: i32 = 0
 
   let argc = arg_count()
@@ -288,7 +287,7 @@ fn main()
       mode = 3
       if (i + 1) < argc then
         let nxt = arg_get(i + 1)
-        if nxt != "--cosmic" and nxt != "--dark" and nxt != "--theme" and nxt != "--open-themes" and nxt != "--scroll" then
+        if nxt != "--cosmic" and nxt != "--dark" and nxt != "--theme" and nxt != "--open-themes" and nxt != "--scroll" and nxt != "--tab" and nxt != "--run-cmd" then
           screenshot_path = nxt
           i = i + 1
         end
@@ -297,6 +296,17 @@ fn main()
       open_themes = true
     elsif a == "--scroll" and (i + 1) < argc then
       scroll_chat_px = parse_pos_int(arg_get(i + 1), 0)
+      i = i + 1
+    elsif a == "--tab" and (i + 1) < argc then
+      let tb = arg_get(i + 1)
+      if tb == "file" then init_tab = 1
+      elsif tb == "terminal" then init_tab = 2
+      elsif tb == "runtime" then init_tab = 3
+      else init_tab = 0
+      end
+      i = i + 1
+    elsif a == "--run-cmd" and (i + 1) < argc then
+      run_cmd_str = arg_get(i + 1)
       i = i + 1
     elsif a == "--theme" and (i + 1) < argc then
       theme_idx = geo_theme_from_name(arg_get(i + 1))
@@ -368,9 +378,15 @@ fn main()
       run_ternary_bonsai_inference(target_path, prompt_str, mtp_k, max_layers, mt_cpu)
     end
   elsif mode == 3 then
-    let tel = run_geodesic_pipeline("demo_q4_mini.gguf")
+    var tel = run_geodesic_pipeline("demo_q4_mini.gguf")
     let st = ui_state_default(theme_idx)
     st.show_theme_popover = open_themes
+    st.inspector_tab = init_tab
+    if str_len(run_cmd_str) > 0 then
+      st.composer_draft = run_cmd_str
+      tel = submit_chat_turn(st, tel, false)
+      finish_stream(st)
+    end
     if scroll_chat_px > 0 then
       ui_set_scroll("chat_thread", scroll_chat_px as f32)
     end
@@ -383,16 +399,16 @@ fn main()
     let ok = ui_render_bmp(screenshot_path)
     assert ok
     let th = geo_theme(theme_idx)
-    println("=== Geodesic v0.5: Flagship genesis-ui v0.5 Native 3-Pane Workspace Rendered ===")
+    println("=== Geodesic v0.6: Flagship Native 3-Pane Workspace Rendered ===")
     println("Output BMP:   ", screenshot_path, " (1440x900)")
     println("Theme:        ", th.name, " (", th.short_name, ", id=", th.id, "/8)")
-    println("Popover Open: ", st.show_theme_popover)
+    println("Workspace:    ", st.ws_files.len, " live files | active: ", st.selected_file_path)
     println("UI Boxes:     ", ui_box_count())
     println("Layout Time:  ", ui_layout_us(), " us")
   elsif mode == 4 then
     var tel = run_geodesic_pipeline("demo_q4_mini.gguf")
     let st = ui_state_default(theme_idx)
-    if ui_window_open("Geodesic v0.5 — SU Research Company Local AI & 8-Theme Workspace", 1440, 900) then
+    if ui_window_open("Geodesic v0.6 — SU Research Company Local AI Workspace", 1440, 900) then
       while ui_window_poll() do
         var ch = ui_key_char()
         while ch != 0 do
@@ -402,7 +418,7 @@ fn main()
             st.composer_draft = str_pop_last(st.composer_draft)
           elsif ch == 13 then
             if str_len(st.composer_draft) > 0 then
-              tel = submit_chat_turn(st, tel)
+              tel = submit_chat_turn(st, tel, true)
             end
           elsif ch >= 32 and ch <= 126 and str_len(st.composer_draft) < 220 then
             st.composer_draft = str_append_ascii(st.composer_draft, ch)
@@ -410,13 +426,14 @@ fn main()
           ch = ui_key_char()
         end
 
+        advance_stream(st)
         let w = ui_window_width()
         let h = ui_window_height()
         let do_send = build_geodesic_workspace(w, h, st, tel)
         st.prev_boxes = ui_box_count()
         st.prev_us = ui_layout_us()
         if do_send then
-          tel = submit_chat_turn(st, tel)
+          tel = submit_chat_turn(st, tel, true)
         end
         ui_window_present()
       end
