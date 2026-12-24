@@ -1,0 +1,3126 @@
+# Geodesic v0.4.1 — Colorful Crystalline 8-Theme Pack (`src/themes.gen`)
+# SU Research Company (Systemic Universe) — Powered by `genesis-ui` v0.4.2
+#
+# All 8 live themes preserve strict Cursor/Linear visual discipline:
+#   - 90% calm high-contrast text readability (never neon rainbow eye-strain!)
+#   - Whisper ~8% alpha hairlines separating flush-docked 3-pane surfaces
+#   - Plush chromatic-adaptive SDF soft-neumorphism + diagonal gradient primary CTAs
+#   - Subtle ~10% translucent unified diff line washes + restrained 3-hue syntax colors
+#
+# Theme Index:
+#   0: Diamond Light     (Frosted diamond-quartz light)
+#   1: Cosmic Sapphire   (Deep jewel-sapphire night)
+#   2: Aurora Prism      (Coolors Bold Hues:     #F72585, #7209B7, #3A0CA3, #4361EE, #4CC9F0)
+#   3: Glacial Sapphire  (Coolors Ocean Breeze:  #03045E, #0077B6, #00B4D8, #90E0EF, #CAF0F8)
+#   4: Twilight Amethyst (Coolors Purple Dream:  #231942, #5E548E, #9F86C0, #BE95C4, #E0B1CB)
+#   5: Iridescent Opal   (Coolors Pastel Fantasy:#7BDFF2, #B2F7EF, #EFF7F6, #F7D6E0, #F2B5D4)
+#   6: Solar Ruby        (Coolors Sunset Bliss:  #FFBC42, #D81159, #8F2D56, #218380, #73D2DE)
+#   7: Emerald Jade      (Coolors Forest Green:  #1F2421, #216869, #49A078, #9CC5A1, #DCE1DE)
+
+# =====================================================================
+# SHARED STRUCTURAL LAYOUT CONTAINERS
+# =====================================================================
+
+style RowCenter
+  layout: row
+  align: center
+  justify: start
+  gap: 8
+end
+
+style RowSm
+  layout: row
+  align: center
+  justify: start
+  gap: 6
+end
+
+style RowXs
+  layout: row
+  align: center
+  justify: start
+  gap: 4
+end
+
+style RowCode
+  layout: row
+  align: center
+  justify: start
+  gap: 0
+end
+
+style RowBetween
+  layout: row
+  align: center
+  justify: space_between
+  gap: 8
+end
+
+style RowEnd
+  layout: row
+  align: start
+  justify: end
+end
+
+style ColStretch
+  layout: col
+  align: stretch
+  gap: 8
+end
+
+style ColSteps
+  layout: col
+  align: stretch
+  gap: 7
+end
+
+style ColProse
+  layout: col
+  align: stretch
+  gap: 4
+end
+
+style ColCodeBody
+  layout: col
+  align: stretch
+  pad: 12 16
+  gap: 5
+end
+
+style ColDiffBody
+  layout: col
+  align: stretch
+  grow: 1
+  overflow: scroll
+  pad_t: 8
+  pad_r: 14
+  pad_b: 14
+  pad_l: 0
+  gap: 1
+end
+
+style ColItem
+  layout: col
+  align: stretch
+  grow: 1
+  gap: 2
+end
+
+style MainBody
+  layout: row
+  align: stretch
+  grow: 1
+end
+
+style CenterScroll
+  layout: col
+  align: stretch
+  grow: 1
+  overflow: scroll
+  pad_t: 22
+  pad_r: 36
+  pad_b: 142
+  pad_l: 36
+  gap: 16
+end
+
+style ComposerInputArea
+  layout: row
+  align: center
+  justify: start
+  min_h: 34
+  pad: 2 2
+end
+
+style TabSlot
+  layout: row
+  align: center
+  justify: center
+  gap: 6
+  pad_t: 10
+  pad_b: 9
+end
+
+style TabSlotActiveLight : TabSlot
+  border_b: 2 #2563EB
+end
+
+style TabSlotActiveCyan : TabSlot
+  border_b: 2 #38BDF8
+end
+
+style TabSlotActiveAurora : TabSlot
+  border_b: 2 #4CC9F0
+end
+
+style TabSlotActiveGlacial : TabSlot
+  border_b: 2 #0077B6
+end
+
+style TabSlotActiveTwilight : TabSlot
+  border_b: 2 #E0B1CB
+end
+
+style TabSlotActiveOpal : TabSlot
+  border_b: 2 #0E8DA8
+end
+
+style TabSlotActiveRuby : TabSlot
+  border_b: 2 #FFBC42
+end
+
+style TabSlotActiveEmerald : TabSlot
+  border_b: 2 #49A078
+end
+
+style TabAccentOff
+  width: 1
+  height: 1
+  bg: transparent
+end
+
+style CryCodeHeader
+  layout: row
+  align: center
+  justify: space_between
+  pad: 7 14
+  bg: transparent
+  border_b: 1 #0F172A14
+end
+
+style CryCodeHeaderDark < CryCodeHeader
+  border_b: 1 #FFFFFF16
+end
+
+# ---- v0.5 Frosted-Glass Theme Picker Popover (`z_index: 100`, `backdrop_blur: 14`) ----
+
+style PopoverGlassLight
+  position: absolute
+  top: 52
+  right: 18
+  width: 244
+  layout: col
+  align: stretch
+  pad: 10 10
+  gap: 3
+  bg: #FFFFFFD4
+  bg2: #EDF4FFCA
+  gradient_angle: 150
+  border: 1.5 #FFFFFFEB
+  radius: 14
+  z_index: 100
+  backdrop_blur: 14
+  shadow_x: 0
+  shadow_y: 16
+  shadow_blur: 34
+  shadow_color: #0F172A32
+end
+
+style PopoverGlassDark < PopoverGlassLight
+  bg: #131B36D2
+  bg2: #1C163ECA
+  border: 1.5 #B4D7FF34
+  shadow_y: 18
+  shadow_blur: 38
+  shadow_color: #02040D80
+end
+
+style PopoverHeadLight
+  layout: row
+  align: center
+  justify: space_between
+  pad_t: 2
+  pad_r: 6
+  pad_b: 8
+  pad_l: 6
+  border_b: 1 #0F172A14
+  margin_b: 2
+end
+
+style PopoverHeadDark < PopoverHeadLight
+  border_b: 1 #FFFFFF18
+end
+
+style PopRowIdleLight
+  layout: row
+  align: center
+  justify: space_between
+  pad: 6 8
+  bg: transparent
+  radius: 8
+  hover do
+    bg: #0F172A0B
+  end
+end
+
+style PopRowOnLight < PopRowIdleLight
+  bg: #2563EB16
+  border: 1 #2563EB28
+end
+
+style PopRowIdleDark < PopRowIdleLight
+  hover do
+    bg: #FFFFFF10
+  end
+end
+
+style PopRowOnDark < PopRowIdleLight
+  bg: #4CC9F01C
+  border: 1 #4CC9F038
+end
+
+# ---- Live Engine Toggle Pill (Composer Toolbar) & Per-Side Accent Reply Card ----
+
+style EngPillFastLight
+  layout: row
+  align: center
+  justify: center
+  pad: 3 9
+  bg: #0F172A0B
+  border: 1 #0F172A14
+  color: #475569
+  radius: 999
+  font_size: 11
+  weight: medium
+  hover do
+    bg: #0F172A14
+    color: #0F172A
+  end
+end
+
+style EngPillFastDark < EngPillFastLight
+  bg: #FFFFFF0F
+  border: 1 #FFFFFF1C
+  color: #B4C3DD
+  hover do
+    bg: #FFFFFF1A
+    color: #F8FAFC
+  end
+end
+
+style EngPillGpuLight
+  layout: row
+  align: center
+  justify: center
+  pad: 3 9
+  bg: #10B9811E
+  border: 1 #10B98150
+  color: #047857
+  radius: 999
+  font_size: 11
+  weight: semibold
+  hover do
+    bg: #10B9812C
+  end
+end
+
+style EngPillGpuDark < EngPillGpuLight
+  bg: #10B98126
+  border: 1 #34D39958
+  color: #34D399
+  hover do
+    bg: #10B98136
+  end
+end
+
+style LiveReplyCardLight
+  layout: col
+  align: stretch
+  pad: 12 16
+  gap: 6
+  bg: #FFFFFFC8
+  border_l: 3 #2563EB
+  radius: 10
+  elevation: soft
+end
+
+style LiveReplyCardDark < LiveReplyCardLight
+  bg: #161F3AC8
+  border_l: 3 #4CC9F0
+end
+
+style CrySessIdle
+  layout: row
+  align: center
+  pad: 7 10
+  gap: 9
+  bg: transparent
+  radius: 9
+end
+
+style CryModIdle
+  layout: row
+  align: center
+  justify: space_between
+  pad: 6 10
+  bg: transparent
+  radius: 8
+end
+
+style CryDiffCtxRow
+  layout: row
+  align: center
+  justify: start
+  pad: 3 16
+  gap: 10
+  bg: transparent
+end
+
+# Terminal Console Typography (Crisp Dark Console Across All Themes)
+style TermPrompt
+  color: #7DD3FC
+  font_size: 11.5
+  mono: true
+end
+
+style TermOk
+  color: #34D399
+  font_size: 11.5
+  weight: medium
+  mono: true
+end
+
+style TermOut
+  color: #DCE5F4
+  font_size: 11.5
+  mono: true
+end
+
+style TermDim
+  color: #7F95B8
+  font_size: 11.5
+  mono: true
+end
+
+style TermGold
+  color: #FBBF24
+  font_size: 11.5
+  weight: medium
+  mono: true
+end
+
+# =====================================================================
+# THEME 0: CRYSTALLINE DIAMOND LIGHT (BASE TEMPLATE)
+# =====================================================================
+
+style CryRoot
+  layout: col
+  align: stretch
+  grow: 1
+  bg: #F3F7FD
+  bg2: #EBF2FB
+  color: #0F172A
+end
+
+style CryTopBar
+  layout: row
+  align: center
+  justify: space_between
+  height: 46
+  pad: 0 18
+  bg: #EEF4FC
+  border_b: 1 #0F172A14
+end
+
+style CryHairlineH
+  height: 1
+  bg: #0F172A14
+end
+
+style CryHairlineV
+  width: 1
+  bg: #0F172A14
+end
+
+style CrySidebar
+  layout: col
+  align: stretch
+  width: 258
+  pad: 14 12
+  gap: 4
+  bg: #E8F0FA
+  bg2: #E4EDF8
+  border_r: 1 #0F172A14
+end
+
+style CryCenterPane
+  layout: col
+  align: stretch
+  grow: 1
+  bg: #F4F8FE
+  bg2: #EDF3FC
+end
+
+style CryInspector
+  layout: col
+  align: stretch
+  width: 430
+  bg: #F8FBFF
+  border_l: 1 #0F172A14
+end
+
+style CryInspTabBar
+  layout: row
+  align: end
+  justify: start
+  height: 40
+  pad: 0 18
+  gap: 20
+  bg: #F4F8FE
+  border_b: 1 #0F172A14
+end
+
+style CryInspHead
+  layout: row
+  align: center
+  justify: space_between
+  pad: 11 18
+  bg: #F8FBFF
+  border_b: 1 #0F172A12
+end
+
+style CryInspFoot
+  layout: row
+  align: center
+  justify: space_between
+  pad: 10 18
+  bg: #F4F8FE
+  border_t: 1 #0F172A14
+end
+
+style CrySegTrack
+  layout: row
+  align: center
+  gap: 2
+  pad: 3 3
+  bg: #0F172A0B
+  radius: 9
+end
+
+style CrySegActive
+  layout: row
+  align: center
+  justify: center
+  pad: 4 13
+  bg: #FFFFFF
+  border: #0F172A10
+  radius: 7
+  color: #0F172A
+  font_size: 12
+  weight: medium
+  elevation: soft
+  hover do
+    bg: #FFFFFF
+    elevation: soft
+  end
+  active do
+    bg: #EEF4FC
+    elevation: inset
+  end
+end
+
+style CrySegIdle
+  layout: row
+  align: center
+  justify: center
+  pad: 4 13
+  bg: transparent
+  radius: 7
+  color: #64748B
+  font_size: 12
+  weight: regular
+  hover do
+    bg: #0F172A08
+    color: #0F172A
+  end
+  active do
+    bg: #0F172A10
+  end
+end
+
+style CryIconBtn
+  layout: row
+  align: center
+  justify: center
+  width: 28
+  height: 28
+  bg: transparent
+  color: #475569
+  radius: 7
+  hover do
+    bg: #0F172A0D
+    color: #0F172A
+  end
+  active do
+    bg: #0F172A16
+  end
+end
+
+style CryThemeBtn
+  layout: row
+  align: center
+  justify: center
+  pad: 4 7
+  bg: transparent
+  color: #475569
+  radius: 6
+  font_size: 11.5
+  weight: medium
+  hover do
+    bg: #0F172A0B
+    color: #2563EB
+  end
+  active do
+    bg: #0F172A14
+  end
+end
+
+style CryGhostBtn
+  layout: row
+  align: center
+  justify: center
+  pad: 4 8
+  bg: transparent
+  color: #64748B
+  radius: 6
+  font_size: 11.5
+  weight: medium
+  hover do
+    bg: #0F172A0A
+    color: #2563EB
+  end
+  active do
+    bg: #0F172A12
+  end
+end
+
+style CryTabBtnActive
+  layout: row
+  align: center
+  justify: center
+  pad: 4 2
+  bg: transparent
+  color: #0F172A
+  font_size: 12
+  weight: semibold
+end
+
+style CryTabBtnIdle
+  layout: row
+  align: center
+  justify: center
+  pad: 4 2
+  bg: transparent
+  color: #64748B
+  font_size: 12
+  weight: regular
+  hover do
+    color: #0F172A
+  end
+end
+
+style TabAccentSapphire
+  width: 44
+  height: 2
+  bg: #2563EB
+  radius: 1
+end
+
+style CryNewBtn
+  layout: row
+  align: center
+  justify: center
+  pad: 8 12
+  gap: 7
+  bg: #2563EB
+  bg2: #5B4CE6
+  color: #FFFFFF
+  radius: 9
+  font_size: 12.5
+  weight: medium
+  elevation: soft
+  hover do
+    bg: #3270F4
+    bg2: #6D5CF0
+    elevation: lifted
+  end
+  active do
+    bg: #1D4ED8
+    bg2: #4C3DD4
+    elevation: inset
+  end
+end
+
+style CrySendBtn
+  width: 30
+  height: 30
+  bg: #2563EB
+  bg2: #7C3AED
+  color: #FFFFFF
+  radius: 15
+  elevation: lifted
+  hover do
+    bg: #3270F4
+    bg2: #8B5CF6
+    elevation: lifted
+  end
+  active do
+    bg: #1D4ED8
+    bg2: #6D28D9
+    elevation: inset
+  end
+end
+
+style CrySessActive
+  layout: row
+  align: center
+  pad: 8 10
+  gap: 9
+  bg: #FFFFFF
+  border: #0F172A0D
+  radius: 9
+  elevation: soft
+end
+
+style CryModActive
+  layout: row
+  align: center
+  justify: space_between
+  pad: 7 10
+  bg: #FFFFFF
+  border: #0F172A0D
+  radius: 8
+  elevation: soft
+end
+
+style CryRowBtnActive
+  layout: row
+  align: center
+  justify: start
+  pad: 0 0
+  bg: transparent
+  color: #0F172A
+  font_size: 11.5
+  weight: semibold
+end
+
+style CryRowBtnIdle
+  layout: row
+  align: center
+  justify: start
+  pad: 0 0
+  bg: transparent
+  color: #334155
+  font_size: 11.5
+  weight: regular
+  hover do
+    color: #0F172A
+  end
+end
+
+style CryStepFileBtn
+  layout: row
+  align: center
+  justify: start
+  pad: 0 0
+  bg: transparent
+  color: #0F172A
+  font_size: 12
+  weight: medium
+  hover do
+    color: #2563EB
+  end
+end
+
+style CryUserBubble
+  layout: col
+  align: stretch
+  width: 556
+  max_w: 580
+  pad: 13 17
+  gap: 4
+  bg: #FFFFFF
+  border: 1 #0F172A12
+  radius: 14
+  elevation: soft
+end
+
+style CryCodeCard
+  layout: col
+  align: stretch
+  bg: #EBF2FC
+  border: 1 #0F172A14
+  radius: 11
+  elevation: inset
+end
+
+style CryComposer
+  position: absolute
+  left: 34
+  right: 34
+  bottom: 16
+  z_index: 50
+  layout: col
+  align: stretch
+  pad: 13 15
+  gap: 8
+  bg: #F9FCFFDA
+  bg2: #ECF3FFD2
+  gradient_angle: 145
+  border: 1.5 #2563EB26
+  radius: 15
+  backdrop_blur: 10
+  shadow_x: 0
+  shadow_y: 12
+  shadow_blur: 28
+  shadow_color: #0F172A28
+end
+
+style CryDiffAddRow
+  layout: row
+  align: center
+  justify: start
+  pad: 3 16
+  gap: 10
+  bg: #10B9811A
+end
+
+style CryDiffDelRow
+  layout: row
+  align: center
+  justify: start
+  pad: 3 16
+  gap: 10
+  bg: #F43F5E18
+end
+
+style CryDiffHunkRow
+  layout: row
+  align: center
+  justify: start
+  pad: 5 16
+  gap: 10
+  bg: #2563EB0D
+end
+
+style CryTermBody
+  layout: col
+  align: stretch
+  grow: 1
+  overflow: scroll
+  pad_t: 14
+  pad_r: 20
+  pad_b: 14
+  pad_l: 18
+  gap: 6
+  bg: #0C1426
+end
+
+style CryRuntimeBody
+  layout: col
+  align: stretch
+  grow: 1
+  overflow: scroll
+  pad_t: 18
+  pad_r: 24
+  pad_b: 18
+  pad_l: 20
+  gap: 16
+  bg: #F8FBFF
+end
+
+style CryRuntimeCard
+  layout: col
+  align: stretch
+  pad: 14 16
+  gap: 10
+  bg: #FFFFFF
+  border: #0F172A10
+  radius: 12
+  elevation: soft
+end
+
+style CryMeterTrack
+  height: 6
+  bg: #E2ECF8
+  color: #10B981
+  radius: 3
+  elevation: inset
+end
+
+style CryMeterCyan < CryMeterTrack
+  color: #06B6D4
+end
+
+style CryMeterSapphire < CryMeterTrack
+  color: #2563EB
+  bg2: #7C3AED
+end
+
+style CryBrand
+  color: #0F172A
+  font_size: 14.5
+  weight: semibold
+end
+
+style CrySecCap
+  color: #64748B
+  font_size: 10.5
+  weight: medium
+  pad: 8 10
+end
+
+style CryProse
+  color: #1E293B
+  font_size: 13
+  weight: regular
+  wrap: true
+  line_height: 1.52
+end
+
+style CryUserTxt
+  color: #0F172A
+  font_size: 13
+  weight: regular
+  wrap: true
+  line_height: 1.48
+end
+
+style CryAgentName
+  color: #0F172A
+  font_size: 13
+  weight: semibold
+end
+
+style CryMedium
+  color: #1E293B
+  font_size: 12
+  weight: medium
+end
+
+style CryMuted
+  color: #64748B
+  font_size: 12
+  weight: regular
+end
+
+style CryMutedSm
+  color: #64748B
+  font_size: 11
+  weight: regular
+end
+
+style CrySubtle
+  color: #94A3B8
+  font_size: 11
+  weight: regular
+end
+
+style CryEmerald
+  color: #059669
+  font_size: 12
+  weight: medium
+end
+
+style CryRose
+  color: #E11D48
+  font_size: 12
+  weight: medium
+end
+
+style CrySapphire
+  color: #2563EB
+  font_size: 11.5
+  weight: medium
+end
+
+style CryCyan
+  color: #0891B2
+  font_size: 11.5
+  weight: medium
+end
+
+style CryCodeKw
+  color: #2563EB
+  font_size: 11.5
+  weight: medium
+  mono: true
+end
+
+style CryCodeTy
+  color: #059669
+  font_size: 11.5
+  weight: medium
+  mono: true
+end
+
+style CryCodeFn
+  color: #6D28D9
+  font_size: 11.5
+  weight: medium
+  mono: true
+end
+
+style CryCodePlain
+  color: #1E293B
+  font_size: 11.5
+  weight: regular
+  mono: true
+end
+
+style CryLineNo
+  width: 24
+  color: #94A3B8
+  font_size: 11
+  mono: true
+end
+
+style CryDiffAddTxt
+  color: #065F46
+  font_size: 11
+  mono: true
+end
+
+style CryDiffDelTxt
+  color: #9F1239
+  font_size: 11
+  mono: true
+end
+
+style CryDiffCtxTxt
+  color: #334155
+  font_size: 11
+  mono: true
+end
+
+style CryDiffHunkTxt
+  color: #2563EB
+  font_size: 11
+  weight: medium
+  mono: true
+end
+
+# =====================================================================
+# THEME 1: COSMIC SAPPHIRE NIGHT
+# =====================================================================
+
+style CosRoot < CryRoot
+  bg: #0D1528
+  bg2: #101A32
+  color: #E2E8F0
+end
+style CosTopBar < CryTopBar
+  bg: #0B1222
+  border_b: 1 #FFFFFF16
+end
+style CosHairlineH < CryHairlineH
+  bg: #FFFFFF14
+end
+style CosHairlineV < CryHairlineV
+  bg: #FFFFFF14
+end
+style CosSidebar < CrySidebar
+  bg: #090F1D
+  bg2: #0C1427
+  border_r: 1 #FFFFFF16
+end
+style CosCenterPane < CryCenterPane
+  bg: #0D1528
+  bg2: #101A32
+end
+style CosInspector < CryInspector
+  bg: #0A101F
+  border_l: 1 #FFFFFF16
+end
+style CosInspTabBar < CryInspTabBar
+  bg: #0B1222
+  border_b: 1 #FFFFFF16
+end
+style CosInspHead < CryInspHead
+  bg: #0A101F
+  border_b: 1 #FFFFFF14
+end
+style CosInspFoot < CryInspFoot
+  bg: #0B1222
+  border_t: 1 #FFFFFF16
+end
+style CosSegTrack < CrySegTrack
+  bg: #FFFFFF0B
+end
+style CosSegActive < CrySegActive
+  bg: #172442
+  border: #B4D7FF1F
+  color: #F8FAFC
+  hover do
+    bg: #1B2B4E
+    elevation: soft
+  end
+  active do
+    bg: #111C34
+    elevation: inset
+  end
+end
+style CosSegIdle < CrySegIdle
+  color: #8499BC
+  hover do
+    bg: #FFFFFF0D
+    color: #F1F5F9
+  end
+  active do
+    bg: #FFFFFF14
+  end
+end
+style CosIconBtn < CryIconBtn
+  color: #94A8C9
+  hover do
+    bg: #FFFFFF12
+    color: #F8FAFC
+  end
+  active do
+    bg: #FFFFFF1C
+  end
+end
+style CosThemeBtn < CryThemeBtn
+  color: #94A8C9
+  hover do
+    bg: #FFFFFF10
+    color: #38BDF8
+  end
+  active do
+    bg: #FFFFFF18
+  end
+end
+style CosGhostBtn < CryGhostBtn
+  color: #8499BC
+  hover do
+    bg: #FFFFFF10
+    color: #38BDF8
+  end
+  active do
+    bg: #FFFFFF18
+  end
+end
+style CosTabBtnActive < CryTabBtnActive
+  color: #F8FAFC
+end
+style CosTabBtnIdle < CryTabBtnIdle
+  color: #7D93B8
+  hover do
+    color: #E2E8F0
+  end
+end
+style TabAccentCyan < TabAccentSapphire
+  bg: #38BDF8
+end
+style CosSessActive < CrySessActive
+  bg: #14203B
+  border: #B4D7FF1A
+end
+style CosModActive < CryModActive
+  bg: #14203B
+  border: #B4D7FF1A
+end
+style CosRowBtnActive < CryRowBtnActive
+  color: #F8FAFC
+end
+style CosRowBtnIdle < CryRowBtnIdle
+  color: #A7B9D6
+  hover do
+    color: #F8FAFC
+  end
+end
+style CosStepFileBtn < CryStepFileBtn
+  color: #E6EEF9
+  hover do
+    color: #38BDF8
+  end
+end
+style CosUserBubble < CryUserBubble
+  bg: #14203B
+  border: #B4D7FF1D
+end
+style CosCodeCard < CryCodeCard
+  bg: #090F1D
+  border: #FFFFFF14
+end
+style CosComposer < CryComposer
+  bg: #141F3AD4
+  bg2: #1A284ACC
+  border: 1.5 #B4D7FF2E
+  shadow_color: #0206126E
+end
+style CosDiffAddRow < CryDiffAddRow
+  bg: #10B9811A
+end
+style CosDiffDelRow < CryDiffDelRow
+  bg: #F43F5E1A
+end
+style CosDiffHunkRow < CryDiffHunkRow
+  bg: #38BDF814
+end
+style CosRuntimeBody < CryRuntimeBody
+  bg: #0A101F
+end
+style CosRuntimeCard < CryRuntimeCard
+  bg: #111B33
+  border: #B4D7FF18
+end
+style CosMeterTrack < CryMeterTrack
+  bg: #080E1B
+end
+style CosMeterCyan < CryMeterCyan
+  bg: #080E1B
+end
+style CosMeterSapphire < CryMeterSapphire
+  bg: #080E1B
+end
+style CosBrand < CryBrand
+  color: #F8FAFC
+end
+style CosSecCap < CrySecCap
+  color: #6B82A8
+end
+style CosProse < CryProse
+  color: #D8E2F2
+end
+style CosUserTxt < CryUserTxt
+  color: #F1F5F9
+end
+style CosAgentName < CryAgentName
+  color: #F8FAFC
+end
+style CosMedium < CryMedium
+  color: #DCE5F4
+end
+style CosMuted < CryMuted
+  color: #8499BC
+end
+style CosMutedSm < CryMutedSm
+  color: #7D93B8
+end
+style CosSubtle < CrySubtle
+  color: #5D7499
+end
+style CosEmerald < CryEmerald
+  color: #34D399
+end
+style CosRose < CryRose
+  color: #FB7185
+end
+style CosSapphire < CrySapphire
+  color: #60A5FA
+end
+style CosCyan < CryCyan
+  color: #38BDF8
+end
+style CosCodeKw < CryCodeKw
+  color: #38BDF8
+end
+style CosCodeTy < CryCodeTy
+  color: #34D399
+end
+style CosCodeFn < CryCodeFn
+  color: #C084FC
+end
+style CosCodePlain < CryCodePlain
+  color: #DCE5F4
+end
+style CosLineNo < CryLineNo
+  color: #50668A
+end
+style CosDiffAddTxt < CryDiffAddTxt
+  color: #6EE7B7
+end
+style CosDiffDelTxt < CryDiffDelTxt
+  color: #FDA4AF
+end
+style CosDiffCtxTxt < CryDiffCtxTxt
+  color: #A4B5D1
+end
+style CosDiffHunkTxt < CryDiffHunkTxt
+  color: #38BDF8
+end
+
+# =====================================================================
+# THEME 2: AURORA PRISM (Coolors Bold Hues — #F72585 #7209B7 #3A0CA3 #4361EE #4CC9F0)
+# =====================================================================
+
+style AurRoot < CryRoot
+  bg: #100B24
+  bg2: #161033
+  color: #EEF2FF
+end
+style AurTopBar < CryTopBar
+  bg: #0D091E
+  border_b: 1 #4CC9F01A
+end
+style AurHairlineH < CryHairlineH
+  bg: #4CC9F018
+end
+style AurHairlineV < CryHairlineV
+  bg: #4CC9F018
+end
+style AurSidebar < CrySidebar
+  bg: #0B0719
+  bg2: #110C28
+  border_r: 1 #4CC9F01A
+end
+style AurCenterPane < CryCenterPane
+  bg: #100B24
+  bg2: #161033
+end
+style AurInspector < CryInspector
+  bg: #0E0A20
+  border_l: 1 #4CC9F01A
+end
+style AurInspTabBar < CryInspTabBar
+  bg: #0D091E
+  border_b: 1 #4CC9F01A
+end
+style AurInspHead < CryInspHead
+  bg: #0E0A20
+  border_b: 1 #4CC9F016
+end
+style AurInspFoot < CryInspFoot
+  bg: #0D091E
+  border_t: 1 #4CC9F01A
+end
+style AurSegTrack < CrySegTrack
+  bg: #FFFFFF0C
+end
+style AurSegActive < CrySegActive
+  bg: #22194D
+  border: #4CC9F024
+  color: #F5F7FF
+  hover do
+    bg: #2A1F5E
+    elevation: soft
+  end
+  active do
+    bg: #181139
+    elevation: inset
+  end
+end
+style AurSegIdle < CrySegIdle
+  color: #8D8BB8
+  hover do
+    bg: #FFFFFF0D
+    color: #EEF2FF
+  end
+  active do
+    bg: #FFFFFF14
+  end
+end
+style AurIconBtn < CryIconBtn
+  color: #9E9CC7
+  hover do
+    bg: #FFFFFF12
+    color: #4CC9F0
+  end
+  active do
+    bg: #FFFFFF1C
+  end
+end
+style AurThemeBtn < CryThemeBtn
+  color: #9E9CC7
+  hover do
+    bg: #FFFFFF10
+    color: #4CC9F0
+  end
+  active do
+    bg: #FFFFFF18
+  end
+end
+style AurGhostBtn < CryGhostBtn
+  color: #8D8BB8
+  hover do
+    bg: #FFFFFF10
+    color: #4CC9F0
+  end
+  active do
+    bg: #FFFFFF18
+  end
+end
+style AurTabBtnActive < CryTabBtnActive
+  color: #F5F7FF
+end
+style AurTabBtnIdle < CryTabBtnIdle
+  color: #8D8BB8
+  hover do
+    color: #EEF2FF
+  end
+end
+style TabAccentAurora < TabAccentSapphire
+  bg: #4CC9F0
+end
+style AurNewBtn < CryNewBtn
+  bg: #4361EE
+  bg2: #F72585
+  hover do
+    bg: #5471F5
+    bg2: #FF3B95
+    elevation: lifted
+  end
+  active do
+    bg: #3A0CA3
+    bg2: #D81B72
+    elevation: inset
+  end
+end
+style AurSendBtn < CrySendBtn
+  bg: #4361EE
+  bg2: #F72585
+  hover do
+    bg: #5471F5
+    bg2: #FF3B95
+    elevation: lifted
+  end
+  active do
+    bg: #3A0CA3
+    bg2: #D81B72
+    elevation: inset
+  end
+end
+style AurSessActive < CrySessActive
+  bg: #19123B
+  border: #4CC9F024
+end
+style AurModActive < CryModActive
+  bg: #19123B
+  border: #4CC9F024
+end
+style AurRowBtnActive < CryRowBtnActive
+  color: #F5F7FF
+end
+style AurRowBtnIdle < CryRowBtnIdle
+  color: #B4B2DA
+  hover do
+    color: #F5F7FF
+  end
+end
+style AurStepFileBtn < CryStepFileBtn
+  color: #EEF2FF
+  hover do
+    color: #4CC9F0
+  end
+end
+style AurUserBubble < CryUserBubble
+  bg: #19123B
+  border: #4CC9F024
+end
+style AurCodeCard < CryCodeCard
+  bg: #0B071A
+  border: #4CC9F01A
+end
+style AurComposer < CryComposer
+  bg: #1A133ED4
+  bg2: #241952CC
+  border: 1.5 #4CC9F034
+  shadow_color: #05021275
+end
+style AurDiffAddRow < CryDiffAddRow
+  bg: #10B9811A
+end
+style AurDiffDelRow < CryDiffDelRow
+  bg: #F725851E
+end
+style AurDiffHunkRow < CryDiffHunkRow
+  bg: #4CC9F016
+end
+style AurTermBody < CryTermBody
+  bg: #0A0618
+end
+style AurRuntimeBody < CryRuntimeBody
+  bg: #0E0A20
+end
+style AurRuntimeCard < CryRuntimeCard
+  bg: #161034
+  border: #4CC9F020
+end
+style AurMeterEm < CryMeterTrack
+  bg: #0B071A
+  color: #34D399
+end
+style AurMeterCyn < CryMeterCyan
+  bg: #0B071A
+  color: #4CC9F0
+end
+style AurMeterPri < CryMeterSapphire
+  bg: #0B071A
+  color: #4361EE
+  bg2: #F72585
+end
+style AurBrand < CryBrand
+  color: #F5F7FF
+end
+style AurSecCap < CrySecCap
+  color: #7976A8
+end
+style AurProse < CryProse
+  color: #DCE2F7
+end
+style AurUserTxt < CryUserTxt
+  color: #EEF2FF
+end
+style AurAgentName < CryAgentName
+  color: #F5F7FF
+end
+style AurMedium < CryMedium
+  color: #E2E7FA
+end
+style AurMuted < CryMuted
+  color: #9391BD
+end
+style AurMutedSm < CryMutedSm
+  color: #8886B4
+end
+style AurSubtle < CrySubtle
+  color: #666492
+end
+style AurEmerald < CryEmerald
+  color: #34D399
+end
+style AurRose < CryRose
+  color: #FF65AA
+end
+style AurSapphire < CrySapphire
+  color: #7A94FF
+end
+style AurCyan < CryCyan
+  color: #4CC9F0
+end
+style AurCodeKw < CryCodeKw
+  color: #4CC9F0
+end
+style AurCodeTy < CryCodeTy
+  color: #34D399
+end
+style AurCodeFn < CryCodeFn
+  color: #FF6BB5
+end
+style AurCodePlain < CryCodePlain
+  color: #E2E7FA
+end
+style AurLineNo < CryLineNo
+  color: #5D5A8A
+end
+style AurDiffAddTxt < CryDiffAddTxt
+  color: #6EE7B7
+end
+style AurDiffDelTxt < CryDiffDelTxt
+  color: #FF94C8
+end
+style AurDiffCtxTxt < CryDiffCtxTxt
+  color: #ABA9D1
+end
+style AurDiffHunkTxt < CryDiffHunkTxt
+  color: #4CC9F0
+end
+
+# =====================================================================
+# THEME 3: GLACIAL SAPPHIRE (Coolors Ocean Breeze — #03045E #0077B6 #00B4D8 #90E0EF #CAF0F8)
+# =====================================================================
+
+style GlaRoot < CryRoot
+  bg: #EAF7FC
+  bg2: #E3F4FA
+  color: #03045E
+end
+style GlaTopBar < CryTopBar
+  bg: #E4F4FA
+end
+style GlaHairlineH < CryHairlineH
+  bg: #03045E14
+end
+style GlaHairlineV < CryHairlineV
+  bg: #03045E14
+end
+style GlaSidebar < CrySidebar
+  bg: #DCF0F8
+  bg2: #D4ECF6
+end
+style GlaCenterPane < CryCenterPane
+  bg: #EAF7FC
+  bg2: #E3F4FA
+end
+style GlaInspector < CryInspector
+  bg: #F3FBFE
+end
+style GlaInspTabBar < CryInspTabBar
+  bg: #EAF7FC
+end
+style GlaInspHead < CryInspHead
+  bg: #F3FBFE
+end
+style GlaInspFoot < CryInspFoot
+  bg: #EAF7FC
+end
+style GlaSegTrack < CrySegTrack
+  bg: #03045E0B
+end
+style GlaSegActive < CrySegActive
+  bg: #FFFFFF
+  border: #0077B618
+  color: #03045E
+  hover do
+    bg: #FFFFFF
+    elevation: soft
+  end
+  active do
+    bg: #CAF0F8
+    elevation: inset
+  end
+end
+style GlaSegIdle < CrySegIdle
+  color: #3E6385
+  hover do
+    bg: #03045E08
+    color: #03045E
+  end
+  active do
+    bg: #03045E10
+  end
+end
+style GlaIconBtn < CryIconBtn
+  color: #2B557A
+  hover do
+    bg: #03045E0D
+    color: #03045E
+  end
+  active do
+    bg: #03045E16
+  end
+end
+style GlaThemeBtn < CryThemeBtn
+  color: #2B557A
+  hover do
+    bg: #03045E0B
+    color: #0077B6
+  end
+  active do
+    bg: #03045E14
+  end
+end
+style GlaGhostBtn < CryGhostBtn
+  color: #3E6385
+  hover do
+    bg: #0077B612
+    color: #0077B6
+  end
+  active do
+    bg: #0077B61C
+  end
+end
+style GlaTabBtnActive < CryTabBtnActive
+  color: #03045E
+end
+style GlaTabBtnIdle < CryTabBtnIdle
+  color: #3E6385
+  hover do
+    color: #03045E
+  end
+end
+style TabAccentGlacial < TabAccentSapphire
+  bg: #0077B6
+end
+style GlaNewBtn < CryNewBtn
+  bg: #0077B6
+  bg2: #00B4D8
+  hover do
+    bg: #0088CE
+    bg2: #12C3E6
+    elevation: lifted
+  end
+  active do
+    bg: #03045E
+    bg2: #0077B6
+    elevation: inset
+  end
+end
+style GlaSendBtn < CrySendBtn
+  bg: #0077B6
+  bg2: #00B4D8
+  hover do
+    bg: #0088CE
+    bg2: #12C3E6
+    elevation: lifted
+  end
+  active do
+    bg: #03045E
+    bg2: #0077B6
+    elevation: inset
+  end
+end
+style GlaSessActive < CrySessActive
+  bg: #F5FCFF
+  border: #0077B618
+end
+style GlaModActive < CryModActive
+  bg: #F5FCFF
+  border: #0077B618
+end
+style GlaRowBtnActive < CryRowBtnActive
+  color: #03045E
+end
+style GlaRowBtnIdle < CryRowBtnIdle
+  color: #1B3B63
+  hover do
+    color: #03045E
+  end
+end
+style GlaStepFileBtn < CryStepFileBtn
+  color: #03045E
+  hover do
+    color: #0077B6
+  end
+end
+style GlaUserBubble < CryUserBubble
+  bg: #F7FDFF
+  border: #0077B618
+end
+style GlaCodeCard < CryCodeCard
+  bg: #DCF2FA
+  border: #0077B61A
+end
+style GlaComposer < CryComposer
+  bg: #FFFFFFD2
+  bg2: #E6F8FFCC
+  border: 1.5 #0077B626
+end
+style GlaDiffAddRow < CryDiffAddRow
+  bg: #10B9811A
+end
+style GlaDiffDelRow < CryDiffDelRow
+  bg: #F43F5E18
+end
+style GlaDiffHunkRow < CryDiffHunkRow
+  bg: #00B4D81C
+end
+style GlaRuntimeBody < CryRuntimeBody
+  bg: #F3FBFE
+end
+style GlaRuntimeCard < CryRuntimeCard
+  bg: #FFFFFF
+  border: #0077B616
+end
+style GlaMeterEm < CryMeterTrack
+  bg: #CDEBF6
+  color: #059669
+end
+style GlaMeterCyn < CryMeterCyan
+  bg: #CDEBF6
+  color: #00B4D8
+end
+style GlaMeterPri < CryMeterSapphire
+  bg: #CDEBF6
+  color: #0077B6
+  bg2: #00B4D8
+end
+style GlaBrand < CryBrand
+  color: #03045E
+end
+style GlaSecCap < CrySecCap
+  color: #3E6385
+end
+style GlaProse < CryProse
+  color: #0E2447
+end
+style GlaUserTxt < CryUserTxt
+  color: #03045E
+end
+style GlaAgentName < CryAgentName
+  color: #03045E
+end
+style GlaMedium < CryMedium
+  color: #0B254A
+end
+style GlaMuted < CryMuted
+  color: #3E6385
+end
+style GlaMutedSm < CryMutedSm
+  color: #3E6385
+end
+style GlaSubtle < CrySubtle
+  color: #6B8DA8
+end
+style GlaEmerald < CryEmerald
+  color: #047857
+end
+style GlaRose < CryRose
+  color: #D92654
+end
+style GlaSapphire < CrySapphire
+  color: #0077B6
+end
+style GlaCyan < CryCyan
+  color: #0096C7
+end
+style GlaCodeKw < CryCodeKw
+  color: #0077B6
+end
+style GlaCodeTy < CryCodeTy
+  color: #047857
+end
+style GlaCodeFn < CryCodeFn
+  color: #0284C7
+end
+style GlaCodePlain < CryCodePlain
+  color: #0E2447
+end
+style GlaLineNo < CryLineNo
+  color: #6B8DA8
+end
+style GlaDiffAddTxt < CryDiffAddTxt
+  color: #065F46
+end
+style GlaDiffDelTxt < CryDiffDelTxt
+  color: #9F1239
+end
+style GlaDiffCtxTxt < CryDiffCtxTxt
+  color: #264566
+end
+style GlaDiffHunkTxt < CryDiffHunkTxt
+  color: #0077B6
+end
+
+# =====================================================================
+# THEME 4: TWILIGHT AMETHYST (Coolors Purple Dream — #231942 #5E548E #9F86C0 #BE95C4 #E0B1CB)
+# =====================================================================
+
+style TwiRoot < CryRoot
+  bg: #17112B
+  bg2: #1D1536
+  color: #F5EFFA
+end
+style TwiTopBar < CryTopBar
+  bg: #140E26
+  border_b: 1 #E0B1CB18
+end
+style TwiHairlineH < CryHairlineH
+  bg: #E0B1CB16
+end
+style TwiHairlineV < CryHairlineV
+  bg: #E0B1CB16
+end
+style TwiSidebar < CrySidebar
+  bg: #120D22
+  bg2: #18122D
+  border_r: 1 #E0B1CB18
+end
+style TwiCenterPane < CryCenterPane
+  bg: #17112B
+  bg2: #1E1638
+end
+style TwiInspector < CryInspector
+  bg: #151028
+  border_l: 1 #E0B1CB18
+end
+style TwiInspTabBar < CryInspTabBar
+  bg: #140E26
+  border_b: 1 #E0B1CB18
+end
+style TwiInspHead < CryInspHead
+  bg: #151028
+  border_b: 1 #E0B1CB16
+end
+style TwiInspFoot < CryInspFoot
+  bg: #140E26
+  border_t: 1 #E0B1CB18
+end
+style TwiSegTrack < CrySegTrack
+  bg: #FFFFFF0B
+end
+style TwiSegActive < CrySegActive
+  bg: #2C2152
+  border: #E0B1CB22
+  color: #FAF5FF
+  hover do
+    bg: #362962
+    elevation: soft
+  end
+  active do
+    bg: #20183D
+    elevation: inset
+  end
+end
+style TwiSegIdle < CrySegIdle
+  color: #9F8EC0
+  hover do
+    bg: #FFFFFF0D
+    color: #F5EFFA
+  end
+  active do
+    bg: #FFFFFF14
+  end
+end
+style TwiIconBtn < CryIconBtn
+  color: #B4A2D1
+  hover do
+    bg: #FFFFFF12
+    color: #E0B1CB
+  end
+  active do
+    bg: #FFFFFF1C
+  end
+end
+style TwiThemeBtn < CryThemeBtn
+  color: #B4A2D1
+  hover do
+    bg: #FFFFFF10
+    color: #E0B1CB
+  end
+  active do
+    bg: #FFFFFF18
+  end
+end
+style TwiGhostBtn < CryGhostBtn
+  color: #9F8EC0
+  hover do
+    bg: #FFFFFF10
+    color: #E0B1CB
+  end
+  active do
+    bg: #FFFFFF18
+  end
+end
+style TwiTabBtnActive < CryTabBtnActive
+  color: #FAF5FF
+end
+style TwiTabBtnIdle < CryTabBtnIdle
+  color: #9F8EC0
+  hover do
+    color: #F5EFFA
+  end
+end
+style TabAccentTwilight < TabAccentSapphire
+  bg: #E0B1CB
+end
+style TwiNewBtn < CryNewBtn
+  bg: #5E548E
+  bg2: #9F86C0
+  hover do
+    bg: #7065A6
+    bg2: #B198D2
+    elevation: lifted
+  end
+  active do
+    bg: #4C4375
+    bg2: #856DA6
+    elevation: inset
+  end
+end
+style TwiSendBtn < CrySendBtn
+  bg: #5E548E
+  bg2: #BE95C4
+  hover do
+    bg: #7267A8
+    bg2: #CFA5D5
+    elevation: lifted
+  end
+  active do
+    bg: #4C4375
+    bg2: #9F86C0
+    elevation: inset
+  end
+end
+style TwiSessActive < CrySessActive
+  bg: #231942
+  border: #E0B1CB22
+end
+style TwiModActive < CryModActive
+  bg: #231942
+  border: #E0B1CB22
+end
+style TwiRowBtnActive < CryRowBtnActive
+  color: #FAF5FF
+end
+style TwiRowBtnIdle < CryRowBtnIdle
+  color: #C7B9DF
+  hover do
+    color: #FAF5FF
+  end
+end
+style TwiStepFileBtn < CryStepFileBtn
+  color: #F5EFFA
+  hover do
+    color: #E0B1CB
+  end
+end
+style TwiUserBubble < CryUserBubble
+  bg: #231942
+  border: #E0B1CB22
+end
+style TwiCodeCard < CryCodeCard
+  bg: #110C21
+  border: #BE95C41A
+end
+style TwiComposer < CryComposer
+  bg: #231942D4
+  bg2: #2E2154CC
+  border: 1.5 #E0B1CB32
+  shadow_color: #08041675
+end
+style TwiDiffAddRow < CryDiffAddRow
+  bg: #10B9811A
+end
+style TwiDiffDelRow < CryDiffDelRow
+  bg: #E0B1CB20
+end
+style TwiDiffHunkRow < CryDiffHunkRow
+  bg: #9F86C020
+end
+style TwiTermBody < CryTermBody
+  bg: #100B1F
+end
+style TwiRuntimeBody < CryRuntimeBody
+  bg: #151028
+end
+style TwiRuntimeCard < CryRuntimeCard
+  bg: #20173D
+  border: #E0B1CB1E
+end
+style TwiMeterEm < CryMeterTrack
+  bg: #100B1F
+  color: #6EE7B7
+end
+style TwiMeterCyn < CryMeterCyan
+  bg: #100B1F
+  color: #E0B1CB
+end
+style TwiMeterPri < CryMeterSapphire
+  bg: #100B1F
+  color: #5E548E
+  bg2: #E0B1CB
+end
+style TwiBrand < CryBrand
+  color: #FAF5FF
+end
+style TwiSecCap < CrySecCap
+  color: #8877AC
+end
+style TwiProse < CryProse
+  color: #E5DAF0
+end
+style TwiUserTxt < CryUserTxt
+  color: #F5EFFA
+end
+style TwiAgentName < CryAgentName
+  color: #FAF5FF
+end
+style TwiMedium < CryMedium
+  color: #ECE2F6
+end
+style TwiMuted < CryMuted
+  color: #A796C7
+end
+style TwiMutedSm < CryMutedSm
+  color: #9C8BBD
+end
+style TwiSubtle < CrySubtle
+  color: #78679B
+end
+style TwiEmerald < CryEmerald
+  color: #6EE7B7
+end
+style TwiRose < CryRose
+  color: #F49BC2
+end
+style TwiSapphire < CrySapphire
+  color: #BE95C4
+end
+style TwiCyan < CryCyan
+  color: #E0B1CB
+end
+style TwiCodeKw < CryCodeKw
+  color: #E0B1CB
+end
+style TwiCodeTy < CryCodeTy
+  color: #6EE7B7
+end
+style TwiCodeFn < CryCodeFn
+  color: #C7A6E8
+end
+style TwiCodePlain < CryCodePlain
+  color: #E8DFF2
+end
+style TwiLineNo < CryLineNo
+  color: #6D5D90
+end
+style TwiDiffAddTxt < CryDiffAddTxt
+  color: #6EE7B7
+end
+style TwiDiffDelTxt < CryDiffDelTxt
+  color: #F9B8D7
+end
+style TwiDiffCtxTxt < CryDiffCtxTxt
+  color: #BBAAD6
+end
+style TwiDiffHunkTxt < CryDiffHunkTxt
+  color: #E0B1CB
+end
+
+# =====================================================================
+# THEME 5: IRIDESCENT OPAL (Coolors Pastel Fantasy — #7BDFF2 #B2F7EF #EFF7F6 #F7D6E0 #F2B5D4)
+# =====================================================================
+
+style OpaRoot < CryRoot
+  bg: #EFF7F6
+  bg2: #F5F2F6
+  color: #1F2937
+end
+style OpaTopBar < CryTopBar
+  bg: #ECF6F5
+end
+style OpaHairlineH < CryHairlineH
+  bg: #1F293714
+end
+style OpaHairlineV < CryHairlineV
+  bg: #1F293714
+end
+style OpaSidebar < CrySidebar
+  bg: #E5F3F1
+  bg2: #EFEAF2
+end
+style OpaCenterPane < CryCenterPane
+  bg: #EFF7F6
+  bg2: #F6F1F5
+end
+style OpaInspector < CryInspector
+  bg: #F8FCFB
+end
+style OpaInspTabBar < CryInspTabBar
+  bg: #EFF7F6
+end
+style OpaInspHead < CryInspHead
+  bg: #F8FCFB
+end
+style OpaInspFoot < CryInspFoot
+  bg: #EFF7F6
+end
+style OpaSegTrack < CrySegTrack
+  bg: #1F29370A
+end
+style OpaSegActive < CrySegActive
+  bg: #FFFFFF
+  border: #1F293710
+  color: #1F2937
+  hover do
+    bg: #FFFFFF
+    elevation: soft
+  end
+  active do
+    bg: #EFF7F6
+    elevation: inset
+  end
+end
+style OpaSegIdle < CrySegIdle
+  color: #5C6978
+  hover do
+    bg: #1F293708
+    color: #1F2937
+  end
+  active do
+    bg: #1F293710
+  end
+end
+style OpaIconBtn < CryIconBtn
+  color: #4B5563
+  hover do
+    bg: #1F29370C
+    color: #1F2937
+  end
+  active do
+    bg: #1F293716
+  end
+end
+style OpaThemeBtn < CryThemeBtn
+  color: #4B5563
+  hover do
+    bg: #1F29370B
+    color: #0E8DA8
+  end
+  active do
+    bg: #1F293714
+  end
+end
+style OpaGhostBtn < CryGhostBtn
+  color: #5C6978
+  hover do
+    bg: #7BDFF233
+    color: #0B7088
+  end
+  active do
+    bg: #7BDFF248
+  end
+end
+style OpaTabBtnActive < CryTabBtnActive
+  color: #1F2937
+end
+style OpaTabBtnIdle < CryTabBtnIdle
+  color: #5C6978
+  hover do
+    color: #1F2937
+  end
+end
+style TabAccentOpal < TabAccentSapphire
+  bg: #D977A8
+end
+style OpaNewBtn < CryNewBtn
+  bg: #7BDFF2
+  bg2: #F2B5D4
+  color: #1F2937
+  weight: semibold
+  hover do
+    bg: #8DE6F6
+    bg2: #F6C3DD
+    elevation: lifted
+  end
+  active do
+    bg: #65D4EA
+    bg2: #E6A1C4
+    elevation: inset
+  end
+end
+style OpaSendBtn < CrySendBtn
+  bg: #7BDFF2
+  bg2: #F2B5D4
+  color: #1F2937
+  hover do
+    bg: #8DE6F6
+    bg2: #F6C3DD
+    elevation: lifted
+  end
+  active do
+    bg: #65D4EA
+    bg2: #E6A1C4
+    elevation: inset
+  end
+end
+style OpaSessActive < CrySessActive
+  bg: #FFFFFF
+  border: #1F293710
+end
+style OpaModActive < CryModActive
+  bg: #FFFFFF
+  border: #1F293710
+end
+style OpaRowBtnActive < CryRowBtnActive
+  color: #1F2937
+end
+style OpaRowBtnIdle < CryRowBtnIdle
+  color: #374151
+  hover do
+    color: #1F2937
+  end
+end
+style OpaStepFileBtn < CryStepFileBtn
+  color: #1F2937
+  hover do
+    color: #0E8DA8
+  end
+end
+style OpaUserBubble < CryUserBubble
+  bg: #FFFFFF
+  border: #1F293712
+end
+style OpaCodeCard < CryCodeCard
+  bg: #E6F3F1
+  border: #1F293712
+end
+style OpaComposer < CryComposer
+  bg: #FFFFFFD4
+  bg2: #F0F9F7CC
+  border: 1.5 #1F29371E
+end
+style OpaDiffAddRow < CryDiffAddRow
+  bg: #B2F7EF66
+end
+style OpaDiffDelRow < CryDiffDelRow
+  bg: #F7D6E066
+end
+style OpaDiffHunkRow < CryDiffHunkRow
+  bg: #7BDFF233
+end
+style OpaRuntimeBody < CryRuntimeBody
+  bg: #F8FCFB
+end
+style OpaRuntimeCard < CryRuntimeCard
+  bg: #FFFFFF
+  border: #1F293710
+end
+style OpaMeterEm < CryMeterTrack
+  bg: #DCECE9
+  color: #18A28B
+end
+style OpaMeterCyn < CryMeterCyan
+  bg: #DCECE9
+  color: #46C4DE
+end
+style OpaMeterPri < CryMeterSapphire
+  bg: #DCECE9
+  color: #7BDFF2
+  bg2: #F2B5D4
+end
+style OpaBrand < CryBrand
+  color: #1F2937
+end
+style OpaSecCap < CrySecCap
+  color: #5C6978
+end
+style OpaProse < CryProse
+  color: #2B3544
+end
+style OpaUserTxt < CryUserTxt
+  color: #1F2937
+end
+style OpaAgentName < CryAgentName
+  color: #1F2937
+end
+style OpaMedium < CryMedium
+  color: #1F2937
+end
+style OpaMuted < CryMuted
+  color: #5C6978
+end
+style OpaMutedSm < CryMutedSm
+  color: #5C6978
+end
+style OpaSubtle < CrySubtle
+  color: #82909F
+end
+style OpaEmerald < CryEmerald
+  color: #0F8770
+end
+style OpaRose < CryRose
+  color: #C23B72
+end
+style OpaSapphire < CrySapphire
+  color: #0E8DA8
+end
+style OpaCyan < CryCyan
+  color: #B84D84
+end
+style OpaCodeKw < CryCodeKw
+  color: #0E8DA8
+end
+style OpaCodeTy < CryCodeTy
+  color: #0F8770
+end
+style OpaCodeFn < CryCodeFn
+  color: #B54B84
+end
+style OpaCodePlain < CryCodePlain
+  color: #273140
+end
+style OpaLineNo < CryLineNo
+  color: #82909F
+end
+style OpaDiffAddTxt < CryDiffAddTxt
+  color: #0A5B4F
+end
+style OpaDiffDelTxt < CryDiffDelTxt
+  color: #8F254E
+end
+style OpaDiffCtxTxt < CryDiffCtxTxt
+  color: #374151
+end
+style OpaDiffHunkTxt < CryDiffHunkTxt
+  color: #0B6F86
+end
+
+# =====================================================================
+# THEME 6: SOLAR RUBY (Coolors Sunset Bliss — #FFBC42 #D81159 #8F2D56 #218380 #73D2DE)
+# =====================================================================
+
+style RubRoot < CryRoot
+  bg: #1B0E17
+  bg2: #23121E
+  color: #FDF4F7
+end
+style RubTopBar < CryTopBar
+  bg: #170C14
+  border_b: 1 #FDF4F716
+end
+style RubHairlineH < CryHairlineH
+  bg: #FDF4F714
+end
+style RubHairlineV < CryHairlineV
+  bg: #FDF4F714
+end
+style RubSidebar < CrySidebar
+  bg: #150A12
+  bg2: #1C0E18
+  border_r: 1 #FDF4F716
+end
+style RubCenterPane < CryCenterPane
+  bg: #1B0E17
+  bg2: #23121E
+end
+style RubInspector < CryInspector
+  bg: #180C15
+  border_l: 1 #FDF4F716
+end
+style RubInspTabBar < CryInspTabBar
+  bg: #170C14
+  border_b: 1 #FDF4F716
+end
+style RubInspHead < CryInspHead
+  bg: #180C15
+  border_b: 1 #FDF4F714
+end
+style RubInspFoot < CryInspFoot
+  bg: #170C14
+  border_t: 1 #FDF4F716
+end
+style RubSegTrack < CrySegTrack
+  bg: #FFFFFF0B
+end
+style RubSegActive < CrySegActive
+  bg: #32182B
+  border: #FFBC4222
+  color: #FFF8FA
+  hover do
+    bg: #3D1E34
+    elevation: soft
+  end
+  active do
+    bg: #24111F
+    elevation: inset
+  end
+end
+style RubSegIdle < CrySegIdle
+  color: #AA8B98
+  hover do
+    bg: #FFFFFF0D
+    color: #FDF4F7
+  end
+  active do
+    bg: #FFFFFF14
+  end
+end
+style RubIconBtn < CryIconBtn
+  color: #BF9EAB
+  hover do
+    bg: #FFFFFF12
+    color: #FFBC42
+  end
+  active do
+    bg: #FFFFFF1C
+  end
+end
+style RubThemeBtn < CryThemeBtn
+  color: #BF9EAB
+  hover do
+    bg: #FFFFFF10
+    color: #FFBC42
+  end
+  active do
+    bg: #FFFFFF18
+  end
+end
+style RubGhostBtn < CryGhostBtn
+  color: #AA8B98
+  hover do
+    bg: #FFFFFF10
+    color: #73D2DE
+  end
+  active do
+    bg: #FFFFFF18
+  end
+end
+style RubTabBtnActive < CryTabBtnActive
+  color: #FFF8FA
+end
+style RubTabBtnIdle < CryTabBtnIdle
+  color: #AA8B98
+  hover do
+    color: #FDF4F7
+  end
+end
+style TabAccentRuby < TabAccentSapphire
+  bg: #FFBC42
+end
+style RubNewBtn < CryNewBtn
+  bg: #D81159
+  bg2: #FFBC42
+  weight: semibold
+  hover do
+    bg: #E8236A
+    bg2: #FFC75C
+    elevation: lifted
+  end
+  active do
+    bg: #B50D49
+    bg2: #E09F2A
+    elevation: inset
+  end
+end
+style RubSendBtn < CrySendBtn
+  bg: #D81159
+  bg2: #FFBC42
+  hover do
+    bg: #E8236A
+    bg2: #FFC75C
+    elevation: lifted
+  end
+  active do
+    bg: #B50D49
+    bg2: #E09F2A
+    elevation: inset
+  end
+end
+style RubSessActive < CrySessActive
+  bg: #261321
+  border: #FFBC4220
+end
+style RubModActive < CryModActive
+  bg: #261321
+  border: #FFBC4220
+end
+style RubRowBtnActive < CryRowBtnActive
+  color: #FFF8FA
+end
+style RubRowBtnIdle < CryRowBtnIdle
+  color: #D1B8C2
+  hover do
+    color: #FFF8FA
+  end
+end
+style RubStepFileBtn < CryStepFileBtn
+  color: #FDF4F7
+  hover do
+    color: #73D2DE
+  end
+end
+style RubUserBubble < CryUserBubble
+  bg: #261321
+  border: #FFBC421E
+end
+style RubCodeCard < CryCodeCard
+  bg: #130910
+  border: #73D2DE1A
+end
+style RubComposer < CryComposer
+  bg: #261321D4
+  bg2: #33192CCC
+  border: 1.5 #FFBC4230
+  shadow_color: #0D040A75
+end
+style RubDiffAddRow < CryDiffAddRow
+  bg: #2183802E
+end
+style RubDiffDelRow < CryDiffDelRow
+  bg: #D8115928
+end
+style RubDiffHunkRow < CryDiffHunkRow
+  bg: #FFBC421A
+end
+style RubTermBody < CryTermBody
+  bg: #12080F
+end
+style RubRuntimeBody < CryRuntimeBody
+  bg: #180C15
+end
+style RubRuntimeCard < CryRuntimeCard
+  bg: #24121F
+  border: #FFBC421C
+end
+style RubMeterEm < CryMeterTrack
+  bg: #12080F
+  color: #73D2DE
+end
+style RubMeterCyn < CryMeterCyan
+  bg: #12080F
+  color: #FFBC42
+end
+style RubMeterPri < CryMeterSapphire
+  bg: #12080F
+  color: #D81159
+  bg2: #FFBC42
+end
+style RubBrand < CryBrand
+  color: #FFF8FA
+end
+style RubSecCap < CrySecCap
+  color: #937180
+end
+style RubProse < CryProse
+  color: #EBDCE2
+end
+style RubUserTxt < CryUserTxt
+  color: #FDF4F7
+end
+style RubAgentName < CryAgentName
+  color: #FFF8FA
+end
+style RubMedium < CryMedium
+  color: #F3E5EA
+end
+style RubMuted < CryMuted
+  color: #AE8E9B
+end
+style RubMutedSm < CryMutedSm
+  color: #A48491
+end
+style RubSubtle < CrySubtle
+  color: #7E5E6C
+end
+style RubEmerald < CryEmerald
+  color: #73D2DE
+end
+style RubRose < CryRose
+  color: #FF6B9D
+end
+style RubSapphire < CrySapphire
+  color: #FFBC42
+end
+style RubCyan < CryCyan
+  color: #73D2DE
+end
+style RubCodeKw < CryCodeKw
+  color: #73D2DE
+end
+style RubCodeTy < CryCodeTy
+  color: #FFBC42
+end
+style RubCodeFn < CryCodeFn
+  color: #FF6B9D
+end
+style RubCodePlain < CryCodePlain
+  color: #F0E1E7
+end
+style RubLineNo < CryLineNo
+  color: #765664
+end
+style RubDiffAddTxt < CryDiffAddTxt
+  color: #8DE0EB
+end
+style RubDiffDelTxt < CryDiffDelTxt
+  color: #FF94B8
+end
+style RubDiffCtxTxt < CryDiffCtxTxt
+  color: #C7AAB6
+end
+style RubDiffHunkTxt < CryDiffHunkTxt
+  color: #FFBC42
+end
+
+# =====================================================================
+# THEME 7: EMERALD JADE (Coolors Forest Green — #1F2421 #216869 #49A078 #9CC5A1 #DCE1DE)
+# =====================================================================
+
+style EmeRoot < CryRoot
+  bg: #121A17
+  bg2: #16201C
+  color: #ECF4EF
+end
+style EmeTopBar < CryTopBar
+  bg: #0F1613
+  border_b: 1 #DCE1DE16
+end
+style EmeHairlineH < CryHairlineH
+  bg: #DCE1DE14
+end
+style EmeHairlineV < CryHairlineV
+  bg: #DCE1DE14
+end
+style EmeSidebar < CrySidebar
+  bg: #0D1411
+  bg2: #121A17
+  border_r: 1 #DCE1DE16
+end
+style EmeCenterPane < CryCenterPane
+  bg: #121A17
+  bg2: #16201C
+end
+style EmeInspector < CryInspector
+  bg: #101815
+  border_l: 1 #DCE1DE16
+end
+style EmeInspTabBar < CryInspTabBar
+  bg: #0F1613
+  border_b: 1 #DCE1DE16
+end
+style EmeInspHead < CryInspHead
+  bg: #101815
+  border_b: 1 #DCE1DE14
+end
+style EmeInspFoot < CryInspFoot
+  bg: #0F1613
+  border_t: 1 #DCE1DE16
+end
+style EmeSegTrack < CrySegTrack
+  bg: #DCE1DE0C
+end
+style EmeSegActive < CrySegActive
+  bg: #1F2E28
+  border: #9CC5A122
+  color: #F4FAF6
+  hover do
+    bg: #263831
+    elevation: soft
+  end
+  active do
+    bg: #16221D
+    elevation: inset
+  end
+end
+style EmeSegIdle < CrySegIdle
+  color: #8BA697
+  hover do
+    bg: #DCE1DE0E
+    color: #ECF4EF
+  end
+  active do
+    bg: #DCE1DE16
+  end
+end
+style EmeIconBtn < CryIconBtn
+  color: #9BB7A7
+  hover do
+    bg: #DCE1DE12
+    color: #9CC5A1
+  end
+  active do
+    bg: #DCE1DE1C
+  end
+end
+style EmeThemeBtn < CryThemeBtn
+  color: #9BB7A7
+  hover do
+    bg: #DCE1DE10
+    color: #9CC5A1
+  end
+  active do
+    bg: #DCE1DE18
+  end
+end
+style EmeGhostBtn < CryGhostBtn
+  color: #8BA697
+  hover do
+    bg: #DCE1DE10
+    color: #9CC5A1
+  end
+  active do
+    bg: #DCE1DE18
+  end
+end
+style EmeTabBtnActive < CryTabBtnActive
+  color: #F4FAF6
+end
+style EmeTabBtnIdle < CryTabBtnIdle
+  color: #8BA697
+  hover do
+    color: #ECF4EF
+  end
+end
+style TabAccentEmerald < TabAccentSapphire
+  bg: #49A078
+end
+style EmeNewBtn < CryNewBtn
+  bg: #216869
+  bg2: #49A078
+  hover do
+    bg: #297B7C
+    bg2: #58B489
+    elevation: lifted
+  end
+  active do
+    bg: #195354
+    bg2: #3A8663
+    elevation: inset
+  end
+end
+style EmeSendBtn < CrySendBtn
+  bg: #216869
+  bg2: #49A078
+  hover do
+    bg: #297B7C
+    bg2: #58B489
+    elevation: lifted
+  end
+  active do
+    bg: #195354
+    bg2: #3A8663
+    elevation: inset
+  end
+end
+style EmeSessActive < CrySessActive
+  bg: #18231F
+  border: #9CC5A120
+end
+style EmeModActive < CryModActive
+  bg: #18231F
+  border: #9CC5A120
+end
+style EmeRowBtnActive < CryRowBtnActive
+  color: #F4FAF6
+end
+style EmeRowBtnIdle < CryRowBtnIdle
+  color: #B4C9BC
+  hover do
+    color: #F4FAF6
+  end
+end
+style EmeStepFileBtn < CryStepFileBtn
+  color: #ECF4EF
+  hover do
+    color: #9CC5A1
+  end
+end
+style EmeUserBubble < CryUserBubble
+  bg: #18231F
+  border: #9CC5A120
+end
+style EmeCodeCard < CryCodeCard
+  bg: #0D1310
+  border: #9CC5A118
+end
+style EmeComposer < CryComposer
+  bg: #18231FD4
+  bg2: #20302ACC
+  border: 1.5 #9CC5A12E
+  shadow_color: #050C0875
+end
+style EmeDiffAddRow < CryDiffAddRow
+  bg: #49A07826
+end
+style EmeDiffDelRow < CryDiffDelRow
+  bg: #F2848222
+end
+style EmeDiffHunkRow < CryDiffHunkRow
+  bg: #2168692E
+end
+style EmeTermBody < CryTermBody
+  bg: #0B110E
+end
+style EmeRuntimeBody < CryRuntimeBody
+  bg: #101815
+end
+style EmeRuntimeCard < CryRuntimeCard
+  bg: #16211D
+  border: #9CC5A11C
+end
+style EmeMeterEm < CryMeterTrack
+  bg: #0B110E
+  color: #49A078
+end
+style EmeMeterCyn < CryMeterCyan
+  bg: #0B110E
+  color: #9CC5A1
+end
+style EmeMeterPri < CryMeterSapphire
+  bg: #0B110E
+  color: #216869
+  bg2: #49A078
+end
+style EmeBrand < CryBrand
+  color: #F4FAF6
+end
+style EmeSecCap < CrySecCap
+  color: #728F80
+end
+style EmeProse < CryProse
+  color: #D7E4DC
+end
+style EmeUserTxt < CryUserTxt
+  color: #ECF4EF
+end
+style EmeAgentName < CryAgentName
+  color: #F4FAF6
+end
+style EmeMedium < CryMedium
+  color: #E2ECE6
+end
+style EmeMuted < CryMuted
+  color: #8EA99A
+end
+style EmeMutedSm < CryMutedSm
+  color: #849F90
+end
+style EmeSubtle < CrySubtle
+  color: #607B6D
+end
+style EmeEmerald < CryEmerald
+  color: #58B88B
+end
+style EmeRose < CryRose
+  color: #F49795
+end
+style EmeSapphire < CrySapphire
+  color: #9CC5A1
+end
+style EmeCyan < CryCyan
+  color: #6BC7B4
+end
+style EmeCodeKw < CryCodeKw
+  color: #6BC7B4
+end
+style EmeCodeTy < CryCodeTy
+  color: #9CC5A1
+end
+style EmeCodeFn < CryCodeFn
+  color: #58B88B
+end
+style EmeCodePlain < CryCodePlain
+  color: #DCE8E0
+end
+style EmeLineNo < CryLineNo
+  color: #5A7466
+end
+style EmeDiffAddTxt < CryDiffAddTxt
+  color: #9CC5A1
+end
+style EmeDiffDelTxt < CryDiffDelTxt
+  color: #F8A5A3
+end
+style EmeDiffCtxTxt < CryDiffCtxTxt
+  color: #A4BCAE
+end
+style EmeDiffHunkTxt < CryDiffHunkTxt
+  color: #6BC7B4
+end
+
+# =====================================================================
+# UNIFIED RUNTIME THEME RECORD & RESOLVER (0..7)
+# =====================================================================
+
+ref GeoTheme
+  id: i32
+  name: str
+  short_name: str
+  dark: bool
+  s_root: Style
+  s_topbar: Style
+  s_hh: Style
+  s_hv: Style
+  s_sidebar: Style
+  s_center: Style
+  s_insp: Style
+  s_insp_tabs: Style
+  s_insp_head: Style
+  s_insp_foot: Style
+  s_seg_track: Style
+  s_seg_on: Style
+  s_seg_off: Style
+  s_icon_btn: Style
+  s_theme_btn: Style
+  s_ghost: Style
+  s_tab_on: Style
+  s_tab_off: Style
+  s_tab_bar: Style
+  s_new_btn: Style
+  s_send_btn: Style
+  s_sess_on: Style
+  s_mod_on: Style
+  s_row_on: Style
+  s_row_off: Style
+  s_step_btn: Style
+  s_bubble: Style
+  s_code_card: Style
+  s_composer: Style
+  s_diff_add: Style
+  s_diff_del: Style
+  s_diff_hunk: Style
+  s_term_body: Style
+  s_rt_body: Style
+  s_rt_card: Style
+  m_em: Style
+  m_cyn: Style
+  m_sap: Style
+  t_brand: Style
+  t_sec: Style
+  t_prose: Style
+  t_user: Style
+  t_agent: Style
+  t_med: Style
+  t_muted: Style
+  t_muted_sm: Style
+  t_subtle: Style
+  t_em: Style
+  t_rose: Style
+  t_sap: Style
+  t_cyn: Style
+  t_kw: Style
+  t_ty: Style
+  t_fn: Style
+  t_cp: Style
+  t_ln: Style
+  t_diff_add: Style
+  t_diff_del: Style
+  t_diff_ctx: Style
+  t_diff_hunk: Style
+  ic_brand: u32
+  ic_muted: u32
+  ic_subtle: u32
+  ic_dot_off: u32
+  ic_em: u32
+  ic_ame: u32
+  ic_cyn: u32
+  ic_sap: u32
+end
+
+fn geo_theme_count() -> i32
+  return 8
+end
+
+fn geo_theme_from_name(name: str) -> i32
+  if name == "diamond" or name == "light" or name == "0" then return 0
+  elsif name == "cosmic" or name == "dark" or name == "1" then return 1
+  elsif name == "aurora" or name == "prism" or name == "2" then return 2
+  elsif name == "glacial" or name == "ocean" or name == "3" then return 3
+  elsif name == "twilight" or name == "amethyst" or name == "4" then return 4
+  elsif name == "opal" or name == "pastel" or name == "5" then return 5
+  elsif name == "ruby" or name == "solar" or name == "6" then return 6
+  elsif name == "emerald" or name == "jade" or name == "7" then return 7
+  end
+  return 0
+end
+
+fn geo_theme(id: i32) -> GeoTheme
+  let idx = id % 8
+  if idx == 1 then
+    return GeoTheme(
+      1, "Cosmic Sapphire", "Cosmic", true,
+      CosRoot, CosTopBar, CosHairlineH, CosHairlineV, CosSidebar, CosCenterPane,
+      CosInspector, CosInspTabBar, CosInspHead, CosInspFoot,
+      CosSegTrack, CosSegActive, CosSegIdle, CosIconBtn, CosThemeBtn, CosGhostBtn,
+      CosTabBtnActive, CosTabBtnIdle, TabSlotActiveCyan, CryNewBtn, CrySendBtn,
+      CosSessActive, CosModActive, CosRowBtnActive, CosRowBtnIdle, CosStepFileBtn,
+      CosUserBubble, CosCodeCard, CosComposer,
+      CosDiffAddRow, CosDiffDelRow, CosDiffHunkRow, CryTermBody, CosRuntimeBody, CosRuntimeCard,
+      CosMeterTrack, CosMeterCyan, CosMeterSapphire,
+      CosBrand, CosSecCap, CosProse, CosUserTxt, CosAgentName, CosMedium,
+      CosMuted, CosMutedSm, CosSubtle, CosEmerald, CosRose, CosSapphire, CosCyan,
+      CosCodeKw, CosCodeTy, CosCodeFn, CosCodePlain, CosLineNo,
+      CosDiffAddTxt, CosDiffDelTxt, CosDiffCtxTxt, CosDiffHunkTxt,
+      0xFF38BDF8, 0xFF7D93B8, 0xFF5D7499, 0xFF3B4E70,
+      0xFF34D399, 0xFFA78BFA, 0xFF38BDF8, 0xFF60A5FA
+    )
+  elsif idx == 2 then
+    return GeoTheme(
+      2, "Aurora Prism", "Aurora", true,
+      AurRoot, AurTopBar, AurHairlineH, AurHairlineV, AurSidebar, AurCenterPane,
+      AurInspector, AurInspTabBar, AurInspHead, AurInspFoot,
+      AurSegTrack, AurSegActive, AurSegIdle, AurIconBtn, AurThemeBtn, AurGhostBtn,
+      AurTabBtnActive, AurTabBtnIdle, TabSlotActiveAurora, AurNewBtn, AurSendBtn,
+      AurSessActive, AurModActive, AurRowBtnActive, AurRowBtnIdle, AurStepFileBtn,
+      AurUserBubble, AurCodeCard, AurComposer,
+      AurDiffAddRow, AurDiffDelRow, AurDiffHunkRow, AurTermBody, AurRuntimeBody, AurRuntimeCard,
+      AurMeterEm, AurMeterCyn, AurMeterPri,
+      AurBrand, AurSecCap, AurProse, AurUserTxt, AurAgentName, AurMedium,
+      AurMuted, AurMutedSm, AurSubtle, AurEmerald, AurRose, AurSapphire, AurCyan,
+      AurCodeKw, AurCodeTy, AurCodeFn, AurCodePlain, AurLineNo,
+      AurDiffAddTxt, AurDiffDelTxt, AurDiffCtxTxt, AurDiffHunkTxt,
+      0xFF4CC9F0, 0xFF8D8BB8, 0xFF666492, 0xFF3F3B66,
+      0xFF34D399, 0xFFF72585, 0xFF4CC9F0, 0xFF6C85FF
+    )
+  elsif idx == 3 then
+    return GeoTheme(
+      3, "Glacial Sapphire", "Glacial", false,
+      GlaRoot, GlaTopBar, GlaHairlineH, GlaHairlineV, GlaSidebar, GlaCenterPane,
+      GlaInspector, GlaInspTabBar, GlaInspHead, GlaInspFoot,
+      GlaSegTrack, GlaSegActive, GlaSegIdle, GlaIconBtn, GlaThemeBtn, GlaGhostBtn,
+      GlaTabBtnActive, GlaTabBtnIdle, TabSlotActiveGlacial, GlaNewBtn, GlaSendBtn,
+      GlaSessActive, GlaModActive, GlaRowBtnActive, GlaRowBtnIdle, GlaStepFileBtn,
+      GlaUserBubble, GlaCodeCard, GlaComposer,
+      GlaDiffAddRow, GlaDiffDelRow, GlaDiffHunkRow, CryTermBody, GlaRuntimeBody, GlaRuntimeCard,
+      GlaMeterEm, GlaMeterCyn, GlaMeterPri,
+      GlaBrand, GlaSecCap, GlaProse, GlaUserTxt, GlaAgentName, GlaMedium,
+      GlaMuted, GlaMutedSm, GlaSubtle, GlaEmerald, GlaRose, GlaSapphire, GlaCyan,
+      GlaCodeKw, GlaCodeTy, GlaCodeFn, GlaCodePlain, GlaLineNo,
+      GlaDiffAddTxt, GlaDiffDelTxt, GlaDiffCtxTxt, GlaDiffHunkTxt,
+      0xFF0077B6, 0xFF3E6385, 0xFF6B8DA8, 0xFF9AC5DC,
+      0xFF059669, 0xFF0077B6, 0xFF0096C7, 0xFF0077B6
+    )
+  elsif idx == 4 then
+    return GeoTheme(
+      4, "Twilight Amethyst", "Twilight", true,
+      TwiRoot, TwiTopBar, TwiHairlineH, TwiHairlineV, TwiSidebar, TwiCenterPane,
+      TwiInspector, TwiInspTabBar, TwiInspHead, TwiInspFoot,
+      TwiSegTrack, TwiSegActive, TwiSegIdle, TwiIconBtn, TwiThemeBtn, TwiGhostBtn,
+      TwiTabBtnActive, TwiTabBtnIdle, TabSlotActiveTwilight, TwiNewBtn, TwiSendBtn,
+      TwiSessActive, TwiModActive, TwiRowBtnActive, TwiRowBtnIdle, TwiStepFileBtn,
+      TwiUserBubble, TwiCodeCard, TwiComposer,
+      TwiDiffAddRow, TwiDiffDelRow, TwiDiffHunkRow, TwiTermBody, TwiRuntimeBody, TwiRuntimeCard,
+      TwiMeterEm, TwiMeterCyn, TwiMeterPri,
+      TwiBrand, TwiSecCap, TwiProse, TwiUserTxt, TwiAgentName, TwiMedium,
+      TwiMuted, TwiMutedSm, TwiSubtle, TwiEmerald, TwiRose, TwiSapphire, TwiCyan,
+      TwiCodeKw, TwiCodeTy, TwiCodeFn, TwiCodePlain, TwiLineNo,
+      TwiDiffAddTxt, TwiDiffDelTxt, TwiDiffCtxTxt, TwiDiffHunkTxt,
+      0xFFE0B1CB, 0xFF9F8EC0, 0xFF78679B, 0xFF4D3E72,
+      0xFF6EE7B7, 0xFFBE95C4, 0xFFE0B1CB, 0xFF9F86C0
+    )
+  elsif idx == 5 then
+    return GeoTheme(
+      5, "Iridescent Opal", "Opal", false,
+      OpaRoot, OpaTopBar, OpaHairlineH, OpaHairlineV, OpaSidebar, OpaCenterPane,
+      OpaInspector, OpaInspTabBar, OpaInspHead, OpaInspFoot,
+      OpaSegTrack, OpaSegActive, OpaSegIdle, OpaIconBtn, OpaThemeBtn, OpaGhostBtn,
+      OpaTabBtnActive, OpaTabBtnIdle, TabSlotActiveOpal, OpaNewBtn, OpaSendBtn,
+      OpaSessActive, OpaModActive, OpaRowBtnActive, OpaRowBtnIdle, OpaStepFileBtn,
+      OpaUserBubble, OpaCodeCard, OpaComposer,
+      OpaDiffAddRow, OpaDiffDelRow, OpaDiffHunkRow, CryTermBody, OpaRuntimeBody, OpaRuntimeCard,
+      OpaMeterEm, OpaMeterCyn, OpaMeterPri,
+      OpaBrand, OpaSecCap, OpaProse, OpaUserTxt, OpaAgentName, OpaMedium,
+      OpaMuted, OpaMutedSm, OpaSubtle, OpaEmerald, OpaRose, OpaSapphire, OpaCyan,
+      OpaCodeKw, OpaCodeTy, OpaCodeFn, OpaCodePlain, OpaLineNo,
+      OpaDiffAddTxt, OpaDiffDelTxt, OpaDiffCtxTxt, OpaDiffHunkTxt,
+      0xFF0E8DA8, 0xFF5C6978, 0xFF82909F, 0xFFB8C7C5,
+      0xFF0F8770, 0xFFC2568E, 0xFF0E8DA8, 0xFF0E8DA8
+    )
+  elsif idx == 6 then
+    return GeoTheme(
+      6, "Solar Ruby", "Ruby", true,
+      RubRoot, RubTopBar, RubHairlineH, RubHairlineV, RubSidebar, RubCenterPane,
+      RubInspector, RubInspTabBar, RubInspHead, RubInspFoot,
+      RubSegTrack, RubSegActive, RubSegIdle, RubIconBtn, RubThemeBtn, RubGhostBtn,
+      RubTabBtnActive, RubTabBtnIdle, TabSlotActiveRuby, RubNewBtn, RubSendBtn,
+      RubSessActive, RubModActive, RubRowBtnActive, RubRowBtnIdle, RubStepFileBtn,
+      RubUserBubble, RubCodeCard, RubComposer,
+      RubDiffAddRow, RubDiffDelRow, RubDiffHunkRow, RubTermBody, RubRuntimeBody, RubRuntimeCard,
+      RubMeterEm, RubMeterCyn, RubMeterPri,
+      RubBrand, RubSecCap, RubProse, RubUserTxt, RubAgentName, RubMedium,
+      RubMuted, RubMutedSm, RubSubtle, RubEmerald, RubRose, RubSapphire, RubCyan,
+      RubCodeKw, RubCodeTy, RubCodeFn, RubCodePlain, RubLineNo,
+      RubDiffAddTxt, RubDiffDelTxt, RubDiffCtxTxt, RubDiffHunkTxt,
+      0xFFFFBC42, 0xFFAA8B98, 0xFF7E5E6C, 0xFF533444,
+      0xFF73D2DE, 0xFFFF6B9D, 0xFF73D2DE, 0xFFFFBC42
+    )
+  elsif idx == 7 then
+    return GeoTheme(
+      7, "Emerald Jade", "Emerald", true,
+      EmeRoot, EmeTopBar, EmeHairlineH, EmeHairlineV, EmeSidebar, EmeCenterPane,
+      EmeInspector, EmeInspTabBar, EmeInspHead, EmeInspFoot,
+      EmeSegTrack, EmeSegActive, EmeSegIdle, EmeIconBtn, EmeThemeBtn, EmeGhostBtn,
+      EmeTabBtnActive, EmeTabBtnIdle, TabSlotActiveEmerald, EmeNewBtn, EmeSendBtn,
+      EmeSessActive, EmeModActive, EmeRowBtnActive, EmeRowBtnIdle, EmeStepFileBtn,
+      EmeUserBubble, EmeCodeCard, EmeComposer,
+      EmeDiffAddRow, EmeDiffDelRow, EmeDiffHunkRow, EmeTermBody, EmeRuntimeBody, EmeRuntimeCard,
+      EmeMeterEm, EmeMeterCyn, EmeMeterPri,
+      EmeBrand, EmeSecCap, EmeProse, EmeUserTxt, EmeAgentName, EmeMedium,
+      EmeMuted, EmeMutedSm, EmeSubtle, EmeEmerald, EmeRose, EmeSapphire, EmeCyan,
+      EmeCodeKw, EmeCodeTy, EmeCodeFn, EmeCodePlain, EmeLineNo,
+      EmeDiffAddTxt, EmeDiffDelTxt, EmeDiffCtxTxt, EmeDiffHunkTxt,
+      0xFF49A078, 0xFF8BA697, 0xFF607B6D, 0xFF385145,
+      0xFF58B88B, 0xFF9CC5A1, 0xFF6BC7B4, 0xFF9CC5A1
+    )
+  end
+  return GeoTheme(
+    0, "Diamond Light", "Diamond", false,
+    CryRoot, CryTopBar, CryHairlineH, CryHairlineV, CrySidebar, CryCenterPane,
+    CryInspector, CryInspTabBar, CryInspHead, CryInspFoot,
+    CrySegTrack, CrySegActive, CrySegIdle, CryIconBtn, CryThemeBtn, CryGhostBtn,
+    CryTabBtnActive, CryTabBtnIdle, TabSlotActiveLight, CryNewBtn, CrySendBtn,
+    CrySessActive, CryModActive, CryRowBtnActive, CryRowBtnIdle, CryStepFileBtn,
+    CryUserBubble, CryCodeCard, CryComposer,
+    CryDiffAddRow, CryDiffDelRow, CryDiffHunkRow, CryTermBody, CryRuntimeBody, CryRuntimeCard,
+    CryMeterTrack, CryMeterCyan, CryMeterSapphire,
+    CryBrand, CrySecCap, CryProse, CryUserTxt, CryAgentName, CryMedium,
+    CryMuted, CryMutedSm, CrySubtle, CryEmerald, CryRose, CrySapphire, CryCyan,
+    CryCodeKw, CryCodeTy, CryCodeFn, CryCodePlain, CryLineNo,
+    CryDiffAddTxt, CryDiffDelTxt, CryDiffCtxTxt, CryDiffHunkTxt,
+    0xFF2563EB, 0xFF64748B, 0xFF94A3B8, 0xFFB8C7DC,
+    0xFF10B981, 0xFF7C3AED, 0xFF0891B2, 0xFF2563EB
+  )
+end

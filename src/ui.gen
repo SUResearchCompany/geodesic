@@ -1,0 +1,974 @@
+# Geodesic v0.5 — Flagship Native 3-Pane Agentic Workspace (`genesis-ui` v0.5.0)
+# By SU Research Company (Systemic Universe) — 100% Pure Genesis (Zero Electron!)
+#
+# Powered by `genesis-ui` v0.5.0 CSS Parity Engine:
+#   - Real clipped `overflow: scroll` viewports + Win32 `WM_MOUSEWHEEL` + rounded scrollbars
+#     across Chat Thread, Unified Diff Viewer, Terminal Console & Runtime Telemetry
+#   - Real automatic multi-line `wrap: true` word-wrapping & reflow for arbitrary LLM replies
+#   - Floating frosted-glass bottom Prompt Composer (`position: absolute`, `z_index: 50`, `backdrop_blur: 10`)
+#   - Floating frosted-glass 8-Theme Picker Popover (`position: absolute`, `z_index: 100`, `backdrop_blur: 14`)
+#   - Per-side CSS borders (`border_b`, `border_r`, `border_l`, `border_t`) for zero-wrapper pane hairlines
+#   - Live interactive chat inside `--ui`: instant `AST Fast` mode (< 5 ms CPU) OR 1-click `RTX 27B`
+#     live GPU toggle dispatching directly to `geodesic_cuda.exe` (`Ternary-Bonsai-2.5-27B-PTQ1_0`)!
+
+import "agent_sandbox.gen"
+import "themes.gen"
+
+# ---- Interactive Application State ----
+
+ref UiState
+  mode: i32               # 0=Agent, 1=Plan, 2=Chat
+  theme_idx: i32          # 0=Diamond .. 7=Emerald
+  inspector_tab: i32      # 0=Diff, 1=Terminal, 2=Runtime
+  show_inspector: bool    # true=3-pane, false=2-pane focused workspace
+  show_theme_popover: bool
+  live_gpu_mode: bool     # false=Fast Local AST (<5ms CPU), true=Live RTX 27B (geodesic_cuda.exe)
+  session_idx: i32        # 0..3 existing sessions, 4=new fresh session
+  model_idx: i32          # 0=Ternary-Bonsai-2.5-27B, 1=Qwen2.5-Coder-7B, 2=Llama-3.2-3B
+  copied_flash: bool
+  composer_draft: str
+  user_msgs: list[str]
+  agent_msgs: list[str]
+  agent_metas: list[str]
+  turn_count: i32
+  prev_boxes: i32
+  prev_us: f64
+end
+
+fn ui_state_default(theme_idx: i32) -> UiState
+  var u: list[str] = List.new()
+  var a: list[str] = List.new()
+  var m: list[str] = List.new()
+  return UiState(
+    0,
+    theme_idx % 8,
+    0,
+    true,
+    false,
+    false,
+    0,
+    0,
+    false,
+    "",
+    u,
+    a,
+    m,
+    1,
+    290,
+    18.0
+  )
+end
+
+fn str_append_ascii(s: str, ch: i32) -> str
+  let b = str_to_bytes(s)
+  b.push(ch as u8)
+  return bytes_to_str(b)
+end
+
+fn str_pop_last(s: str) -> str
+  let n = str_len(s)
+  if n <= 0 then
+    return ""
+  end
+  return str_slice(s, 0, n - 1)
+end
+
+fn sanitize_shell_arg(s: str) -> str
+  let b = str_to_bytes(s)
+  let out = Bytes.new()
+  for i in 0..b.len do
+    let c = b[i]
+    if c == (34 as u8) or c == (96 as u8) or c == (36 as u8) or c == (124 as u8) or c == (38 as u8) or c == (60 as u8) or c == (62 as u8) or c == (10 as u8) or c == (13 as u8) then
+      out.push(32 as u8)
+    else
+      out.push(c)
+    end
+  end
+  return bytes_to_str(out)
+end
+
+fn trim_ws_str(s: str) -> str
+  let b = str_to_bytes(s)
+  var lo: i32 = 0
+  var hi: i32 = b.len
+  while lo < hi do
+    let c = b[lo] as i32
+    if c == 32 or c == 9 or c == 10 or c == 13 then
+      lo = lo + 1
+    else
+      break
+    end
+  end
+  while hi > lo do
+    let c = b[hi - 1] as i32
+    if c == 32 or c == 9 or c == 10 or c == 13 then
+      hi = hi - 1
+    else
+      break
+    end
+  end
+  if hi <= lo then return "" end
+  return str_slice(s, lo, hi - lo)
+end
+
+fn find_substr(hay: str, needle: str, start_idx: i32) -> i32
+  let hb = str_to_bytes(hay)
+  let nb = str_to_bytes(needle)
+  if nb.len <= 0 then return start_idx end
+  if start_idx < 0 or start_idx + nb.len > hb.len then return -1 end
+  let limit = hb.len - nb.len + 1
+  for i in start_idx..limit do
+    var ok = true
+    for j in 0..nb.len do
+      if hb[i + j] != nb[j] then
+        ok = false
+        break
+      end
+    end
+    if ok then return i end
+  end
+  return -1
+end
+
+fn extract_cuda_reply(raw: str) -> str
+  let m2 = find_substr(raw, "[2. Generated Output", 0)
+  if m2 < 0 then
+    return trim_ws_str(raw)
+  end
+  let nl = find_substr(raw, "\n", m2)
+  if nl < 0 then return "" end
+  let body_start = nl + 1
+  let m3 = find_substr(raw, "[3. Measured RTX", body_start)
+  var body = ""
+  if m3 > body_start then
+    body = str_slice(raw, body_start, m3 - body_start)
+  else
+    body = str_slice(raw, body_start, str_len(raw) - body_start)
+  end
+  return trim_ws_str(body)
+end
+
+fn extract_cuda_speed_meta(raw: str) -> str
+  let d_idx = find_substr(raw, "Decode (", 0)
+  if d_idx >= 0 then
+    let nl = find_substr(raw, "\n", d_idx)
+    var line = ""
+    if nl > d_idx then
+      line = trim_ws_str(str_slice(raw, d_idx, nl - d_idx))
+    else
+      line = trim_ws_str(str_slice(raw, d_idx, str_len(raw) - d_idx))
+    end
+    return str_concat("Ternary-Bonsai-2.5-27B · RTX CUDA · ", line)
+  end
+  return "Ternary-Bonsai-2.5-27B · RTX 5070 Ti CUDA (sm_120)"
+end
+
+fn submit_chat_turn(st: UiState, tel: GeodesicTelemetry) -> GeodesicTelemetry
+  let prompt = trim_ws_str(st.composer_draft)
+  if str_len(prompt) <= 0 then
+    return tel
+  end
+
+  st.user_msgs.push(prompt)
+  st.composer_draft = ""
+  st.turn_count = st.turn_count + 1
+
+  var next_tel = tel
+  if st.live_gpu_mode then
+    let has_exe = file_size("geodesic_cuda.exe") > 0
+    let has_gguf = file_size("models/Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf") > 0
+    if has_exe and has_gguf then
+      let safe_p = sanitize_shell_arg(prompt)
+      var cmd = "geodesic_cuda.exe \"models\\Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf\" --chat --quiet-top5 --max-tokens 160 --prompt \""
+      cmd = str_concat(cmd, str_concat(safe_p, "\" > .geodesic_reply.tmp 2>&1"))
+      let rc = exec_cmd(cmd)
+      let raw_bytes = file_read_bytes(".geodesic_reply.tmp")
+      let raw_txt = bytes_to_str(raw_bytes)
+      if rc == 0 and str_len(raw_txt) > 0 then
+        let reply = extract_cuda_reply(raw_txt)
+        let meta = extract_cuda_speed_meta(raw_txt)
+        if str_len(reply) > 0 then
+          st.agent_msgs.push(reply)
+        else
+          st.agent_msgs.push("Completed RTX CUDA generation pass with empty text output.")
+        end
+        st.agent_metas.push(meta)
+      else
+        st.agent_msgs.push("Live GPU backend returned an error. Ensure the GPU has ~6.0 GiB free VRAM and retry, or switch to AST Fast mode.")
+        st.agent_metas.push("RTX CUDA · Fallback Notice")
+      end
+    else
+      st.agent_msgs.push("Place geodesic_cuda.exe and models/Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf in the Geodesic working directory to enable Live RTX 27B chat.")
+      st.agent_metas.push("RTX 27B · Model Not Found")
+    end
+  else
+    let t0 = clock_ms()
+    next_tel = run_geodesic_pipeline("demo_q4_mini.gguf")
+    let t1 = clock_ms()
+    let ms_str = f64_to_str1(max(t1 - t0, 0.1))
+    let saved_str = f64_to_str1(next_tel.token_savings_pct)
+    let kv_str = f64_to_str2(next_tel.prefix_speedup)
+    var ans = "Local AST index scanned "
+    ans = str_concat(ans, i64_to_str(next_tel.files_scanned as i64))
+    ans = str_concat(ans, " Genesis modules (")
+    ans = str_concat(ans, i64_to_str(next_tel.total_symbols as i64))
+    ans = str_concat(ans, " symbols, ")
+    ans = str_concat(ans, i64_to_str(next_tel.total_contracts as i64))
+    ans = str_concat(ans, " contracts) with ")
+    ans = str_concat(ans, saved_str)
+    ans = str_concat(ans, "% context pruning and ")
+    ans = str_concat(ans, kv_str)
+    ans = str_concat(ans, "x warm prefix KV-cache reuse. Toggle RTX 27B in the composer below to stream live answers from Ternary-Bonsai-2.5-27B on your RTX 5070 Ti.")
+    st.agent_msgs.push(ans)
+    st.agent_metas.push(str_concat("AST Fast Engine · ", str_concat(ms_str, " ms · 0 GC")))
+  end
+
+  ui_set_scroll("chat_thread", 99999.0)
+  return next_tel
+end
+
+# =====================================================================
+# REUSABLE COMPONENTS (THEME-AGNOSTIC VIA GeoTheme)
+# =====================================================================
+
+fn render_sidebar_session(
+  id: str,
+  icon: str,
+  icon_col: u32,
+  title: str,
+  sub: str,
+  active: bool,
+  th: GeoTheme
+) -> bool
+  var clicked = false
+  var row_s = CrySessIdle
+  var btn_s = th.s_row_off
+  var sub_s = th.t_muted_sm
+  if active then
+    row_s = th.s_sess_on
+    btn_s = th.s_row_on
+    if th.dark then
+      sub_s = th.t_cyn
+    else
+      sub_s = th.t_sap
+    end
+  end
+  ui_panel(row_s) do
+    ui_icon(icon, 13.0, icon_col)
+    ui_panel(ColItem) do
+      if ui_button(id, title, btn_s) then
+        clicked = true
+      end
+      ui_text(sub, sub_s)
+    end
+  end
+  return clicked
+end
+
+fn render_sidebar_model(
+  id: str,
+  name: str,
+  speed: str,
+  active: bool,
+  th: GeoTheme
+) -> bool
+  var clicked = false
+  var row_s = CryModIdle
+  var btn_s = th.s_row_off
+  var spd_s = th.t_subtle
+  if active then
+    row_s = th.s_mod_on
+    btn_s = th.s_row_on
+    spd_s = th.t_em
+  end
+  ui_panel(row_s) do
+    ui_panel(RowSm) do
+      if active then
+        ui_icon("dot", 10.0, th.ic_brand)
+      else
+        ui_icon("dot", 10.0, th.ic_dot_off)
+      end
+      if ui_button(id, name, btn_s) then
+        clicked = true
+      end
+    end
+    ui_text(speed, spd_s)
+  end
+  return clicked
+end
+
+fn render_diff_row(kind: i32, lineno: str, code: str, th: GeoTheme)
+  # kind: 0=context, 1=add, 2=del, 3=hunk
+  if kind == 1 then
+    ui_panel(th.s_diff_add) do
+      ui_text(lineno, th.t_ln)
+      ui_text(code, th.t_diff_add)
+    end
+  elsif kind == 2 then
+    ui_panel(th.s_diff_del) do
+      ui_text(lineno, th.t_ln)
+      ui_text(code, th.t_diff_del)
+    end
+  elsif kind == 3 then
+    ui_panel(th.s_diff_hunk) do
+      ui_text(code, th.t_diff_hunk)
+    end
+  else
+    ui_panel(CryDiffCtxRow) do
+      ui_text(lineno, th.t_ln)
+      ui_text(code, th.t_diff_ctx)
+    end
+  end
+end
+
+fn render_runtime_meter(label: str, val: str, val_s: Style, fill: f32, bar_s: Style, th: GeoTheme)
+  ui_panel(ColProse) do
+    ui_panel(RowBetween) do
+      ui_text(label, th.t_med)
+      ui_text(val, val_s)
+    end
+    ui_progress(fill, bar_s)
+  end
+end
+
+fn render_theme_popover_item(
+  idx: i32,
+  label: str,
+  mode_tag: str,
+  swatch: u32,
+  st: UiState,
+  th: GeoTheme
+)
+  let active = st.theme_idx == idx
+  var row_s = PopRowIdleLight
+  if th.dark then
+    if active then row_s = PopRowOnDark else row_s = PopRowIdleDark end
+  else
+    if active then row_s = PopRowOnLight else row_s = PopRowIdleLight end
+  end
+  var btn_s = th.s_row_off
+  if active then btn_s = th.s_row_on end
+  let bid = str_concat("pop_th_", i64_to_str(idx as i64))
+
+  ui_panel(row_s) do
+    ui_panel(RowCenter) do
+      ui_icon("geodesic", 13.0, swatch)
+      if ui_button(bid, label, btn_s) then
+        st.theme_idx = idx
+        st.show_theme_popover = false
+      end
+    end
+    ui_panel(RowXs) do
+      ui_text(mode_tag, th.t_subtle)
+      if active then
+        ui_icon("check", 12.0, th.ic_em)
+      end
+    end
+  end
+end
+
+# ---- Main 3-Pane Geodesic v0.5 Workspace Builder ----
+fn build_geodesic_workspace(w: f32, h: f32, st: UiState, tel: GeodesicTelemetry) -> bool
+  var trigger_send = false
+  let th = geo_theme(st.theme_idx)
+
+  # Active model & telemetry strings (Spotlight: Ternary-Bonsai-2.5-27B!)
+  var model_short = "Ternary-Bonsai-2.5-27B"
+  var model_speed = "1.58b · 29 t/s"
+  var vram_label = "5.9 / 12.0 GB"
+  var vram_fill: f32 = 0.49
+  if st.model_idx == 1 then
+    model_short = "Qwen2.5-Coder-7B"
+    model_speed = "142 t/s"
+    vram_label = "4.1 / 12.0 GB"
+    vram_fill = 0.34
+  elsif st.model_idx == 2 then
+    model_short = "Llama-3.2-3B"
+    model_speed = "285 t/s"
+    vram_label = "1.9 / 12.0 GB"
+    vram_fill = 0.16
+  end
+
+  var mode_lbl = "Agent"
+  if st.mode == 1 then mode_lbl = "Plan"
+  elsif st.mode == 2 then mode_lbl = "Chat"
+  end
+
+  var theme_icon = "moon"
+  if th.dark then theme_icon = "sun" end
+
+  let ctx_saved_str = str_concat(f64_to_str1(tel.token_savings_pct), "% pruned")
+  let kv_speed_str = str_concat(f64_to_str2(tel.prefix_speedup), "x warm")
+  let ui_us_str = str_concat(f64_to_str1(st.prev_us), " us / frame · 0 GC")
+  let bw_str = str_concat(f64_to_str1(tel.eff_mb_s), " MB/s · ")
+  let gflop_str = str_concat(bw_str, str_concat(f64_to_str2(tel.gflops), " GFLOP/s"))
+  let gguf_kib = (tel.gguf_file_bytes as f64) / 1024.0
+  let gguf_line = str_concat(
+    str_concat("demo_q4_mini.gguf · ", f64_to_str1(gguf_kib)),
+    str_concat(" KiB · ", str_concat(i64_to_str(tel.gguf_tensors as i64), " tensors"))
+  )
+
+  # Session hero prompt (Single flowing string — automatic `wrap: true` word-wrapping!)
+  var session_prompt = "Profile the Cayley SO(3) SIMD kernel in genesis-lang, remove the boundary clamp branch, and verify bit-identical f64 parity against Rust."
+  if st.session_idx == 1 then
+    session_prompt = "Upgrade Geodesic to genesis-ui v0.5 with clipped mouse-wheel scrolling, automatic multi-line word wrapping, per-side CSS borders, and frosted-glass overlays."
+  elsif st.session_idx == 2 then
+    session_prompt = "Audit the 1.58-bit PTQ1_0 (GGML TYPE 143) unpacker and Walsh-Hadamard FWHT-1024 signs against Ternary-Bonsai-2.5-27B on RTX 5070 Ti."
+  elsif st.session_idx == 3 then
+    session_prompt = "Prototype a zero-GC sparse voxel octree raymarch kernel in Genesis SoA with unified AVX2 CPU and coalesced CUDA emission."
+  elsif st.session_idx == 4 then
+    session_prompt = "New local session ready — type a prompt below and press Enter (or toggle RTX 27B to chat live with Ternary-Bonsai-2.5-27B)."
+  end
+
+  var composer_display = "Ask Geodesic to inspect, refactor, or chat with Ternary-Bonsai-2.5-27B..."
+  if str_len(st.composer_draft) > 0 then
+    composer_display = str_concat(st.composer_draft, "|")
+  end
+
+  var copy_lbl = "Copy"
+  if st.copied_flash then copy_lbl = "Copied" end
+
+  var code_hdr_s = CryCodeHeader
+  if th.dark then code_hdr_s = CryCodeHeaderDark end
+
+  var eng_btn_s = EngPillFastLight
+  var eng_lbl = "AST Fast"
+  if st.live_gpu_mode then
+    eng_lbl = "RTX 27B"
+    if th.dark then eng_btn_s = EngPillGpuDark else eng_btn_s = EngPillGpuLight end
+  else
+    if th.dark then eng_btn_s = EngPillFastDark else eng_btn_s = EngPillFastLight end
+  end
+
+  ui_begin_frame(w, h)
+  ui_panel(th.s_root) do
+    # =================================================================
+    # 1. MINIMAL AIRY TOP APP BAR (46px — native `border_b` hairline!)
+    # =================================================================
+    ui_panel(th.s_topbar) do
+      # Left: Original Geodesic faceted polyhedron mark + Geodesic + quiet workspace breadcrumb
+      ui_panel(RowCenter) do
+        ui_icon("geodesic", 18.0, th.ic_brand)
+        ui_text("Geodesic", th.t_brand)
+        ui_panel(RowXs) do
+          ui_text("/", th.t_subtle)
+          ui_text("genesis-lang", th.t_med)
+          ui_text("/", th.t_subtle)
+          ui_text("main", th.t_muted)
+        end
+      end
+
+      # Center: Borderless-until-selected segmented mode switch
+      ui_panel(th.s_seg_track) do
+        var m0_s = th.s_seg_off
+        var m1_s = th.s_seg_off
+        var m2_s = th.s_seg_off
+        if st.mode == 0 then m0_s = th.s_seg_on end
+        if st.mode == 1 then m1_s = th.s_seg_on end
+        if st.mode == 2 then m2_s = th.s_seg_on end
+        if ui_button("mode_0", "Agent", m0_s) then st.mode = 0 end
+        if ui_button("mode_1", "Plan", m1_s) then st.mode = 1 end
+        if ui_button("mode_2", "Chat", m2_s) then st.mode = 2 end
+      end
+
+      # Right: Quiet inline model indicator + 8-Theme Frosted Popover trigger + inspector toggle
+      ui_panel(RowCenter) do
+        ui_panel(RowSm) do
+          ui_icon("dot", 10.0, th.ic_em)
+          ui_text(model_short, th.t_med)
+          ui_text(model_speed, th.t_muted_sm)
+        end
+        ui_panel(RowXs) do
+          if ui_icon_button("btn_theme_ic", theme_icon, 14.0, th.s_icon_btn) then
+            st.show_theme_popover = not st.show_theme_popover
+          end
+          if ui_button("btn_theme_lbl", th.short_name, th.s_theme_btn) then
+            st.show_theme_popover = not st.show_theme_popover
+          end
+          ui_icon("chevron_down", 10.0, th.ic_muted)
+        end
+        if ui_icon_button("btn_insp_toggle", "sidebar", 15.0, th.s_icon_btn) then
+          st.show_inspector = not st.show_inspector
+        end
+      end
+    end
+
+    # =================================================================
+    # 2. FLUSH DOCKED 3-PANE WORKSPACE (Per-side `border_r` & `border_l`!)
+    # =================================================================
+    ui_panel(MainBody) do
+      # ---------------------------------------------------------------
+      # LEFT SIDEBAR (258px — native `border_r`, Borderless-Until-Selected!)
+      # ---------------------------------------------------------------
+      ui_panel(th.s_sidebar) do
+        if ui_button("btn_new_sess", "+  New Session", th.s_new_btn) then
+          st.session_idx = 4
+          st.composer_draft = ""
+          st.copied_flash = false
+          st.user_msgs = List.new()
+          st.agent_msgs = List.new()
+          st.agent_metas = List.new()
+          ui_set_scroll("chat_thread", 0.0)
+        end
+
+        ui_text("SESSIONS", th.t_sec)
+
+        if render_sidebar_session("sess_0", "spinner", th.ic_brand, "Optimize Cayley SO(3)", "Running · Step 4 of 5", st.session_idx == 0, th) then
+          st.session_idx = 0
+        end
+        if render_sidebar_session("sess_1", "check", th.ic_em, "Genesis UI v0.5 upgrade", "Done · Frosted Glass", st.session_idx == 1, th) then
+          st.session_idx = 1
+        end
+        if render_sidebar_session("sess_2", "check", th.ic_em, "Bonsai 2.5 PTQ1_0 RTX", "Done · 29.2 tok/s", st.session_idx == 2, th) then
+          st.session_idx = 2
+        end
+        if render_sidebar_session("sess_3", "dot", th.ic_subtle, "Voxel SVO raymarch", "Idle · 12m ago", st.session_idx == 3, th) then
+          st.session_idx = 3
+        end
+
+        ui_spacer(0.05)
+        ui_panel(th.s_hh) do end
+
+        ui_text("LOCAL MODELS", th.t_sec)
+
+        if render_sidebar_model("mod_0", "Ternary-Bonsai-2.5", "5.9 GB", st.model_idx == 0, th) then
+          st.model_idx = 0
+        end
+        if render_sidebar_model("mod_1", "Qwen2.5-Coder-7B", "142 t/s", st.model_idx == 1, th) then
+          st.model_idx = 1
+        end
+        if render_sidebar_model("mod_2", "Llama-3.2-3B", "285 t/s", st.model_idx == 2, th) then
+          st.model_idx = 2
+        end
+
+        ui_spacer(1.0)
+
+        ui_panel(th.s_hh) do end
+        ui_spacer(0.03)
+        ui_panel(RowSm) do
+          ui_icon("layers", 13.0, th.ic_brand)
+          ui_text("SU Research · Geodesic v0.5", th.t_muted_sm)
+        end
+      end
+
+      # ---------------------------------------------------------------
+      # CENTER AGENT THREAD (Real `overflow: scroll` + Floating Frosted Composer!)
+      # ---------------------------------------------------------------
+      ui_panel(th.s_center) do
+        # Scrollable Clipped Conversation Stream (`WM_MOUSEWHEEL` + rounded scrollbar!)
+        ui_scroll_begin("chat_thread", CenterScroll)
+          # 1. Right-aligned soft floating User Prompt Bubble (`wrap: true`!)
+          ui_panel(RowEnd) do
+            ui_panel(th.s_bubble) do
+              ui_text(session_prompt, th.t_user)
+            end
+          end
+
+          # 2. Quiet Unboxed Agent Turn Header (Original Geodesic polyhedron avatar)
+          ui_panel(RowSm) do
+            ui_icon("geodesic", 16.0, th.ic_brand)
+            ui_text("Geodesic", th.t_agent)
+            ui_text("1.8s", th.t_muted_sm)
+          end
+
+          # 3. Unboxed Two-Tone Execution Steps (ZERO card per step!)
+          if st.mode != 2 then
+            ui_panel(ColSteps) do
+              ui_panel(RowSm) do
+                ui_icon("check", 13.0, th.ic_em)
+                ui_text("Thought for 1.8s", th.t_muted)
+                ui_icon("chevron_right", 11.0, th.ic_subtle)
+              end
+
+              ui_panel(RowSm) do
+                ui_icon("file", 13.0, th.ic_muted)
+                ui_text("Read", th.t_muted)
+                if ui_button("step_read", "src/codegen_c.rs", th.s_step_btn) then
+                  st.inspector_tab = 2
+                  st.show_inspector = true
+                end
+                ui_text("L214-298", th.t_subtle)
+              end
+
+              ui_panel(RowSm) do
+                ui_icon("edit", 13.0, th.ic_ame)
+                ui_text("Edited", th.t_muted)
+                if ui_button("step_edit", "src/codegen_c.rs", th.s_step_btn) then
+                  st.inspector_tab = 0
+                  st.show_inspector = true
+                end
+                ui_text("+14", th.t_em)
+                ui_text("-19", th.t_rose)
+              end
+
+              ui_panel(RowSm) do
+                ui_icon("terminal", 13.0, th.ic_cyn)
+                ui_text("Ran", th.t_muted)
+                if ui_button("step_run", "bench_genesis.exe --1m", th.s_step_btn) then
+                  st.inspector_tab = 1
+                  st.show_inspector = true
+                end
+                ui_text("138.4 ms · 60/60 passed", th.t_muted_sm)
+              end
+
+              ui_panel(RowSm) do
+                ui_icon("spinner", 13.0, th.ic_sap)
+                ui_text("Verified bit-identical f64 parity against Rust", th.t_muted)
+              end
+            end
+          end
+
+          # 4. Calm Unboxed Auto-Wrapped Prose Reply (`wrap: true`, `line_height: 1.52`)
+          ui_text("Hoisted the SoA column pointers into __restrict registers and removed the loop-interior clamp branch. The 1M-body Cayley SO(3) kernel now runs in 138.40 ms (1.03x faster than Rust, 2.70x faster than C++17) with an exact f64 checksum match.", th.t_prose)
+
+          # 5. Single Refined Recessed Code Block Card (`border_b` on header!)
+          ui_panel(th.s_code_card) do
+            ui_panel(code_hdr_s) do
+              ui_panel(RowSm) do
+                ui_icon("file", 12.0, th.ic_muted)
+                ui_text("step_cayley.gen", th.t_muted_sm)
+              end
+              ui_panel(RowSm) do
+                if ui_button("btn_copy_code", copy_lbl, th.s_ghost) then
+                  st.copied_flash = true
+                end
+                if ui_button("btn_open_diff", "Open Diff", th.s_ghost) then
+                  st.inspector_tab = 0
+                  st.show_inspector = true
+                end
+              end
+            end
+            ui_panel(ColCodeBody) do
+              ui_panel(RowCode) do
+                ui_text("soa ", th.t_kw)
+                ui_text("Body3D ", th.t_ty)
+                ui_text("{ px: f32, py: f32, pz: f32, wx: f32, wy: f32, wz: f32 }", th.t_cp)
+              end
+              ui_panel(RowCode) do
+                ui_text("kernel ", th.t_kw)
+                ui_text("step_cayley", th.t_fn)
+                ui_text("(b: mut Body3D, dt: f32, n: i32)", th.t_cp)
+              end
+              ui_panel(RowCode) do
+                ui_text("  for ", th.t_kw)
+                ui_text("i in 0..n ", th.t_cp)
+                ui_text("do", th.t_kw)
+              end
+              ui_panel(RowCode) do
+                ui_text("    let ", th.t_kw)
+                ui_text("r = ", th.t_cp)
+                ui_text("rotor3", th.t_fn)
+                ui_text("(b.wx[i] * dt, b.wy[i] * dt, b.wz[i] * dt)", th.t_cp)
+              end
+              ui_panel(RowCode) do
+                ui_text("    let ", th.t_kw)
+                ui_text("p = ", th.t_cp)
+                ui_text("rotate", th.t_fn)
+                ui_text("(r, vec3(b.px[i], b.py[i], b.pz[i]))", th.t_cp)
+              end
+              ui_panel(RowCode) do
+                ui_text("    b.px[i] = p.x;  b.py[i] = p.y;  b.pz[i] = p.z", th.t_cp)
+              end
+              ui_panel(RowCode) do
+                ui_text("  end", th.t_kw)
+              end
+            end
+          end
+
+          # 6. Dynamic Live Conversation Turns Appended by User (clean unboxed prose directly on canvas!)
+          let u_list = st.user_msgs
+          let a_list = st.agent_msgs
+          let m_list = st.agent_metas
+          let n_turns = u_list.len
+          for ti in 0..n_turns do
+            ui_panel(RowEnd) do
+              ui_panel(th.s_bubble) do
+                ui_text(u_list[ti], th.t_user)
+              end
+            end
+            if ti < a_list.len then
+              ui_panel(RowSm) do
+                ui_icon("geodesic", 16.0, th.ic_brand)
+                ui_text("Geodesic", th.t_agent)
+                if ti < m_list.len then
+                  ui_text(m_list[ti], th.t_muted_sm)
+                end
+              end
+              ui_text(a_list[ti], th.t_prose)
+            end
+          end
+        ui_scroll_end()
+
+        # 8. Floating Frosted-Glass Two-Zone Bottom Prompt Composer (`position: absolute`, `z_index: 50`, `backdrop_blur: 10`)
+        ui_panel(th.s_composer) do
+          # Zone 1: Spacious text input
+          ui_panel(ComposerInputArea) do
+            if str_len(st.composer_draft) > 0 then
+              ui_text(composer_display, th.t_user)
+            else
+              ui_text(composer_display, th.t_subtle)
+            end
+          end
+
+          # Zone 2: Quiet inline controls + clickable `AST Fast` / `RTX 27B` toggle + circular gradient `arrow_up` Send!
+          ui_panel(RowBetween) do
+            ui_panel(RowCenter) do
+              if ui_icon_button("btn_attach", "paperclip", 14.0, th.s_icon_btn) then
+                st.composer_draft = "Explain why Structure-of-Arrays (SoA) is faster than AoS in 3 bullet points."
+              end
+              if ui_button("btn_eng_mode", eng_lbl, eng_btn_s) then
+                st.live_gpu_mode = not st.live_gpu_mode
+              end
+              ui_panel(RowXs) do
+                ui_icon("layers", 12.0, th.ic_brand)
+                ui_text(mode_lbl, th.t_med)
+              end
+              ui_text(ctx_saved_str, th.t_em)
+            end
+
+            if ui_icon_button("btn_send", "arrow_up", 15.0, th.s_send_btn) then
+              if str_len(st.composer_draft) == 0 then
+                st.composer_draft = "Summarize the local workspace AST index and prefix KV-cache telemetry."
+              end
+              trigger_send = true
+            end
+          end
+        end
+      end
+
+      # ---------------------------------------------------------------
+      # RIGHT LIVE INSPECTOR (430px — native `border_l`, `overflow: scroll`!)
+      # ---------------------------------------------------------------
+      if st.show_inspector then
+        ui_panel(th.s_insp) do
+          # Clean Flush Tab Strip using native per-side `border_b` on active tab!
+          ui_panel(th.s_insp_tabs) do
+            var slot0 = TabSlot
+            var ic0 = th.ic_muted
+            var tb0 = th.s_tab_off
+            if st.inspector_tab == 0 then
+              slot0 = th.s_tab_bar
+              ic0 = th.ic_brand
+              tb0 = th.s_tab_on
+            end
+            ui_panel(slot0) do
+              ui_icon("diff", 12.0, ic0)
+              if ui_button("insp_0", "Diff", tb0) then st.inspector_tab = 0 end
+            end
+
+            var slot1 = TabSlot
+            var ic1 = th.ic_muted
+            var tb1 = th.s_tab_off
+            if st.inspector_tab == 1 then
+              slot1 = th.s_tab_bar
+              ic1 = th.ic_brand
+              tb1 = th.s_tab_on
+            end
+            ui_panel(slot1) do
+              ui_icon("terminal", 12.0, ic1)
+              if ui_button("insp_1", "Terminal", tb1) then st.inspector_tab = 1 end
+            end
+
+            var slot2 = TabSlot
+            var ic2 = th.ic_muted
+            var tb2 = th.s_tab_off
+            if st.inspector_tab == 2 then
+              slot2 = th.s_tab_bar
+              ic2 = th.ic_brand
+              tb2 = th.s_tab_on
+            end
+            ui_panel(slot2) do
+              ui_icon("layers", 12.0, ic2)
+              if ui_button("insp_2", "Runtime", tb2) then st.inspector_tab = 2 end
+            end
+          end
+
+          if st.inspector_tab == 0 then
+            # =========================================================
+            # TAB 0: SCROLLABLE CURSOR-GRADE UNIFIED DIFF VIEWER
+            # =========================================================
+            ui_panel(th.s_insp_head) do
+              ui_panel(RowXs) do
+                ui_icon("file", 13.0, th.ic_muted)
+                ui_text("src /", th.t_subtle)
+                ui_text("codegen_c.rs", th.t_med)
+              end
+              ui_panel(RowSm) do
+                ui_text("+26", th.t_em)
+                ui_text("-19", th.t_rose)
+              end
+            end
+
+            ui_scroll_begin("diff_view", ColDiffBody)
+              render_diff_row(3, "", "@@ -214,12 +214,14 @@ emit_cayley_sroa", th)
+              render_diff_row(0, "214", "  // Hoist 64B-aligned SoA columns", th)
+              render_diff_row(0, "215", "  float* __restrict px = b.px;", th)
+              render_diff_row(0, "216", "  float* __restrict py = b.py;", th)
+              render_diff_row(0, "217", "  float* __restrict pz = b.pz;", th)
+              render_diff_row(2, "218", "- for (int32_t i = 0; i < n; ++i) {", th)
+              render_diff_row(2, "219", "-   if (i < b.len && dt > 0.0f) {", th)
+              render_diff_row(2, "220", "-     GenVec3 p = gen_rotate(r, v);", th)
+              render_diff_row(2, "221", "-     b.px[i] = clamp_f32(p.x);", th)
+              render_diff_row(2, "222", "-     b.py[i] = clamp_f32(p.y);", th)
+              render_diff_row(2, "223", "-   }", th)
+              render_diff_row(1, "218", "+ #pragma loop(ivdep)", th)
+              render_diff_row(1, "219", "+ for (int32_t i = 0; i < n; ++i) {", th)
+              render_diff_row(1, "220", "+   float wx = b.wx[i] * dt;", th)
+              render_diff_row(1, "221", "+   float wy = b.wy[i] * dt;", th)
+              render_diff_row(1, "222", "+   float wz = b.wz[i] * dt;", th)
+              render_diff_row(1, "223", "+   float s = 2.0f / (1.0f + w2);", th)
+              render_diff_row(1, "224", "+   px[i] = vx + s * (tx + ux);", th)
+              render_diff_row(1, "225", "+   py[i] = vy + s * (ty + uy);", th)
+              render_diff_row(1, "226", "+   pz[i] = vz + s * (tz + uz);", th)
+              render_diff_row(0, "227", "  }", th)
+              render_diff_row(0, "228", "  // 8-wide AVX2 SROA verified", th)
+              render_diff_row(0, "229", "  // Bit-identical f64 parity: OK", th)
+              render_diff_row(0, "230", "}", th)
+              render_diff_row(3, "", "@@ -340,8 +342,14 @@ gemv_ptq1_sm120", th)
+              render_diff_row(0, "340", "  // Blackwell sm_120 XOR-swizzled s_x", th)
+              render_diff_row(1, "341", "+ int bi  = lane >> 2;  // 0..7", th)
+              render_diff_row(1, "342", "+ int sub = lane & 3;   // 0..3", th)
+              render_diff_row(1, "343", "+ int swz = (bi & 3) | ((bi & 4) << 2);", th)
+              render_diff_row(1, "344", "+ uint4 rw = __ldg(row_u4 + lane);", th)
+              render_diff_row(1, "345", "+ sum += ptq1_4lane_block_dot(bw, xb, sub, swz);", th)
+              render_diff_row(1, "346", "+ // 0 bank conflicts + CUDA Graph!", th)
+              render_diff_row(0, "347", "  sum = warp_reduce_sum(sum);", th)
+              render_diff_row(0, "348", "  if (lane == 0) out[r] = sum;", th)
+              render_diff_row(0, "349", "}", th)
+            ui_scroll_end()
+
+            ui_panel(th.s_insp_foot) do
+              ui_panel(RowSm) do
+                ui_icon("check_circle", 13.0, th.ic_em)
+                ui_text("60/60 tests passed · 138.40 ms", th.t_muted_sm)
+              end
+              ui_text("f64 exact", th.t_em)
+            end
+          elsif st.inspector_tab == 1 then
+            # =========================================================
+            # TAB 1: SCROLLABLE LIVE TERMINAL CONSOLE
+            # =========================================================
+            ui_panel(th.s_insp_head) do
+              ui_panel(RowSm) do
+                ui_icon("terminal", 13.0, th.ic_cyn)
+                ui_text("Verification Shell", th.t_med)
+              end
+              ui_text("exit 0", th.t_em)
+            end
+
+            ui_scroll_begin("term_view", th.s_term_body)
+              ui_text("$ geodesic.exe run Ternary-Bonsai-2.5-27B --gpu", TermPrompt)
+              ui_text("GPU: RTX 5070 Ti Laptop (sm_120, 46 SMs)", TermOut)
+              ui_text("VRAM: 5922.6 MiB / 12226.6 MiB (5.1 GiB free)", TermOk)
+              ui_text("#1 id=11751 logit=16.181000 \" Paris\" (EXACT)", TermGold)
+              ui_text("Decode: 34.23 ms/tok | 29.21 tok/s | 166.6 GB/s", TermOk)
+              ui_text("", TermDim)
+              ui_text("$ bench_genesis.exe --1m-bodies", TermPrompt)
+              ui_text("Genesis AVX2:   138.40 ms  (722.5 M/s)", TermPrompt)
+              ui_text("Rust -O3:       142.23 ms  (703.1 M/s)", TermOut)
+              ui_text("C++17 /O2:      373.84 ms  (267.5 M/s)", TermDim)
+              ui_text("Checksum: 253410928.708344  EXACT", TermGold)
+              ui_text("", TermDim)
+              ui_text("$ genesis check src/engine.gen", TermPrompt)
+              ui_text("OK: gc=zero-gc, ui=none (27 CUDA kernels)", TermOk)
+              ui_text("$ geodesic.exe bench", TermPrompt)
+              ui_text(gflop_str, TermPrompt)
+              ui_text(str_concat("Prefix KV-Cache: ", kv_speed_str), TermOk)
+            ui_scroll_end()
+          else
+            # =========================================================
+            # TAB 2: SCROLLABLE LOCAL RUNTIME & ENGINE TELEMETRY
+            # =========================================================
+            ui_panel(th.s_insp_head) do
+              ui_panel(RowSm) do
+                ui_icon("layers", 13.0, th.ic_brand)
+                ui_text("Local Runtime Telemetry", th.t_med)
+              end
+              ui_text("100% Local", th.t_em)
+            end
+
+            ui_scroll_begin("rt_view", th.s_rt_body)
+              ui_panel(th.s_rt_card) do
+                ui_text("MEMORY & CONTEXT", th.t_muted_sm)
+                render_runtime_meter("AST Context Pruning", ctx_saved_str, th.t_em, 0.94, th.m_em, th)
+                render_runtime_meter("Prefix KV-Cache Reuse", kv_speed_str, th.t_cyn, 0.84, th.m_cyn, th)
+                render_runtime_meter("RTX 5070 Ti VRAM Pool", vram_label, th.t_sap, vram_fill, th.m_sap, th)
+              end
+
+              ui_panel(th.s_rt_card) do
+                ui_text("TERNARY BONSAI 2.5 (sm_120 CUDA + CPU)", th.t_muted_sm)
+                ui_panel(RowBetween) do
+                  ui_text("Quantization", th.t_muted)
+                  ui_text("PTQ1_0 (1.75 bpw) + MTP", th.t_em)
+                end
+                ui_panel(RowBetween) do
+                  ui_text("RTX Peak Decode", th.t_muted)
+                  ui_text("29.21 tok/s · 166.6 GB/s", th.t_cyn)
+                end
+                ui_panel(RowBetween) do
+                  ui_text("CPU-GPU Parity", th.t_muted)
+                  ui_text("7e-6 (248K finite, 0 NaN)", th.t_em)
+                end
+                ui_panel(RowBetween) do
+                  ui_text("Active GGUF", th.t_muted)
+                  ui_text(gguf_line, th.t_med)
+                end
+                ui_panel(RowBetween) do
+                  ui_text("Q4_0 4096x4096", th.t_muted)
+                  ui_text(gflop_str, th.t_sap)
+                end
+              end
+
+              ui_panel(th.s_rt_card) do
+                ui_text("GENESIS-UI v0.5 NATIVE RENDERER", th.t_muted_sm)
+                ui_panel(RowBetween) do
+                  ui_text("Active Theme", th.t_muted)
+                  ui_text(th.name, th.t_sap)
+                end
+                ui_panel(RowBetween) do
+                  ui_text("Frame Budget", th.t_muted)
+                  ui_text(ui_us_str, th.t_em)
+                end
+                ui_panel(RowBetween) do
+                  ui_text("CSS Parity", th.t_muted)
+                  ui_text("Scroll · Wrap · Blur · z-index", th.t_med)
+                end
+              end
+            ui_scroll_end()
+          end
+        end
+      end
+    end
+
+    # =================================================================
+    # 3. FLOATING FROSTED-GLASS 8-THEME PICKER POPOVER (`z_index: 100`, `backdrop_blur: 14`)
+    # =================================================================
+    if st.show_theme_popover then
+      var pop_s = PopoverGlassLight
+      var pop_hd_s = PopoverHeadLight
+      if th.dark then
+        pop_s = PopoverGlassDark
+        pop_hd_s = PopoverHeadDark
+      end
+      ui_panel(pop_s) do
+        ui_panel(pop_hd_s) do
+          ui_panel(RowSm) do
+            ui_icon("geodesic", 13.0, th.ic_brand)
+            ui_text("Crystalline Themes", th.t_med)
+          end
+          ui_text("8 Palettes", th.t_subtle)
+        end
+        render_theme_popover_item(0, "Diamond Light", "Light", 0xFF2563EB, st, th)
+        render_theme_popover_item(1, "Cosmic Sapphire", "Dark", 0xFF38BDF8, st, th)
+        render_theme_popover_item(2, "Aurora Prism", "Dark", 0xFFF72585, st, th)
+        render_theme_popover_item(3, "Glacial Sapphire", "Light", 0xFF00B4D8, st, th)
+        render_theme_popover_item(4, "Twilight Amethyst", "Dark", 0xFFE0B1CB, st, th)
+        render_theme_popover_item(5, "Iridescent Opal", "Light", 0xFF7BDFF2, st, th)
+        render_theme_popover_item(6, "Solar Ruby", "Dark", 0xFFFFBC42, st, th)
+        render_theme_popover_item(7, "Emerald Jade", "Dark", 0xFF49A078, st, th)
+      end
+    end
+  end
+  ui_end_frame()
+  return trigger_send
+end

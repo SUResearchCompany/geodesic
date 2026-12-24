@@ -1,0 +1,31 @@
+# Model weights & generated test fixtures
+models/*.gguf
+models/*.bin
+*.gguf
+*.bin
+
+# Compiled native binaries, object files & debug symbols
+*.exe
+*.dll
+*.so
+*.dylib
+*.obj
+*.o
+*.pdb
+*.lib
+*.exp
+*.ilk
+
+# Build & headless screenshot outputs
+build/
+target/
+*.bmp
+*.tmp
+*.log
+.geodesic_reply.tmp
+
+# Editor & OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
